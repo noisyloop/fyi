@@ -25,7 +25,7 @@ SRC="${XDG_DATA_HOME:-$HOME/.local/share}/fyi/src"
 
 # Sway and its helpers, the fyi shell, and what the desktop scripts use.
 PACKAGES=(
-  sway swaybg waybar foot fuzzel mako libnotify
+  sway swaybg swaylock swayidle waybar foot fuzzel mako libnotify
   quickshell polkit xdg-utils jq
   qt6-multimedia qt6-multimedia-ffmpeg
   ttf-ibm-plex ttf-dejavu
@@ -171,7 +171,7 @@ note "or switch to a text console (Ctrl+Alt+F3), log in, and run: fyi-session"
 note ""
 note "The panel at the bottom has the app menu and your windows. Shortcuts:"
 note "Alt+F1 apps, Ctrl+Alt+T terminal, Alt+Tab windows, Alt+F4 close,"
-note "Ctrl+Alt+Delete leave."
+note "Ctrl+Alt+L lock, Ctrl+Alt+Delete leave."
 note ""
 note "From a terminal, fyi opens fyi's tools and apps: fyi fractals, fyi music."
 note "To update fyi later: fyi update"

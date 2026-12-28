@@ -21,7 +21,7 @@ put() { # put <mode> <source> <destination below root>
   manifest+=("$3")
 }
 
-for bin in fyi fyi-session fyi-bar fyi-apps fyi-launch fyi-menu fyi-open fyi-update fyi-wallpaper fyi-fractals fyi-welcome fyi-music fyi-window; do
+for bin in fyi fyi-session fyi-bar fyi-apps fyi-launch fyi-menu fyi-open fyi-update fyi-wallpaper fyi-fractals fyi-welcome fyi-music fyi-window fyi-lock; do
   put 755 "$src/rootfs/usr/local/bin/$bin" "/usr/local/bin/$bin"
 done
 
@@ -35,6 +35,7 @@ put 644 "$src/rootfs/etc/xdg/waybar/config.jsonc" "$conf/waybar/config.jsonc"
 put 644 "$src/themes/fractal/waybar.css" "$conf/waybar/style.css"
 put 644 "$src/rootfs/etc/xdg/mako/config" "$conf/mako/config"
 put 644 "$src/rootfs/etc/xdg/fuzzel/fuzzel.ini" "$conf/fuzzel/fuzzel.ini"
+put 644 "$src/rootfs/etc/xdg/swaylock/config" "$conf/swaylock/config"
 put 644 "$src/rootfs/etc/xdg/foot/foot.ini" "$conf/foot/foot.ini"
 put 644 "$src/rootfs/etc/xdg/fastfetch/config.jsonc" "$conf/fastfetch/config.jsonc"
 put 644 "$src/rootfs/etc/xdg/fastfetch/logo.txt" "$conf/fastfetch/logo.txt"

@@ -214,6 +214,7 @@ if len(parts) == 3:
     check(not has("/etc/systemd/system/getty@tty1.service.d/autologin.conf"), "no automatic login")
     check(not has("/usr/local/bin/fyi-install"), "installer not left behind")
     check(has("/usr/local/bin/fyi-session") and has("/usr/share/fyi/shell/shell.qml"), "fyi's files are there")
+    check(has("/usr/bin/swaylock") and has("/usr/bin/swayidle") and has("/etc/pam.d/swaylock"), "the screen can be locked")
     check(not has("/etc/mkinitcpio.conf.d/archiso.conf"), "normal initramfs config")
     # pacman works: a server to download from, and signing keys made on first
     # start (never shipped: every PC's would be the same).

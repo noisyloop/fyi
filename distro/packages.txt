@@ -12,6 +12,9 @@ vim
 # Desktop. Sway draws with the GPU, or on the CPU (pixman) without one.
 sway
 swaybg
+# The lock screen, by hand and when idle (fyi-lock).
+swaylock
+swayidle
 waybar
 foot
 fuzzel

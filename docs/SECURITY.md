@@ -16,6 +16,7 @@ nobody has attacked a running system. To report a vulnerability, open an issue.
 | Low | Without `XDG_RUNTIME_DIR`, Sway's config and the PID files went to fixed names in `/tmp`, where another user could put their own first | They go to `~/.local/state` |
 | Low | A `curl … \| bash` cut short could run half a line, such as a shortened `rm -rf` | Nothing runs until the whole script has arrived |
 | Low | The browser preview loaded fonts from Google | It loads nothing from the internet |
+| Medium | Nothing locked the screen of an unattended PC | `fyi-lock`: by hand, after 10 minutes, and before sleep. It uses Wayland's lock protocol, so the screen stays locked even if the lock program crashes |
 
 The GitHub workflows are gone too. One of them published releases by itself when a tag or a
 certain file was pushed, with write access to the repository.
@@ -34,7 +35,10 @@ certain file was pushed, with write access to the repository.
 
 ## Still open
 
-- **No screen lock.** Anyone at an unattended PC can use it. The most important one to do next.
+- **The lock covers one screen, not every login.** If you also log in on a text console
+  (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F3</kbd>), log out there yourself. And if you started fyi
+  from one by hand and it crashes, that console is left open; from the login screen, or on a PC
+  installed from the ISO, it isn't.
 - **No disk encryption** in the installer: a stolen disk can be read.
 - **Secure Boot has to be off** for the ISO.
 - **Updates trust GitHub and this repository.** `fyi-update` installs the newest `main`, as

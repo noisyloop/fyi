@@ -75,8 +75,10 @@ bindsym Ctrl+Mod1+Shift+3 move container to workspace number 3
 bindsym Ctrl+Mod1+Shift+4 move container to workspace number 4
 bindsym Ctrl+Mod1+Shift+5 move container to workspace number 5
 
-# Session
-bindsym Ctrl+Mod1+Delete exec swaynag -t warning -m "Leave fyi?" -B "Shut down" "systemctl poweroff" -B "Restart" "systemctl reboot" -B "Log out" "swaymsg exit"
+# Session. swayidle locks the screen when idle and before sleep.
+exec fyi-lock watch
+bindsym Ctrl+Mod1+l exec fyi-lock
+bindsym Ctrl+Mod1+Delete exec swaynag -t warning -m "Leave fyi?" -Z "Lock" "fyi-lock" -B "Shut down" "systemctl poweroff" -B "Restart" "systemctl reboot" -B "Log out" "swaymsg exit"
 
 # The welcome terminal opens in the middle, just big enough for fastfetch,
 # so the fractal shows around it.

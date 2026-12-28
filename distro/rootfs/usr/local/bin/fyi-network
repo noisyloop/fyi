@@ -4,12 +4,13 @@
 #
 #   fyi-network          the menu
 #   fyi-network check    test each step, from the hardware to the internet
+#   fyi-network status   one line for the panel, such as "HomeWiFi 72%"
 #   fyi-network steady   for Wi-Fi that drops or won't connect: power saving and
 #                        random addresses off ("fyi-network steady off" undoes it)
 #   fyi-network report   save the details to ~/fyi-network.txt, to ask for help
 set -u
 steady=/etc/NetworkManager/conf.d/90-fyi-steady.conf
-export LC_ALL=C # nmcli's words are compared below
+export LC_ALL=C.UTF-8 # English, since nmcli's words are compared below
 
 say() { printf '  %s\n' "$@"; }
 
@@ -95,6 +96,41 @@ check() {
     esac
 }
 
+# "ok<TAB>text" or "bad<TAB>text". Quick, and it changes nothing: the panel asks
+# every few seconds. NetworkManager keeps testing the internet by itself.
+status() {
+    if ! command -v nmcli >/dev/null || [ "$(nmcli -t -f RUNNING general 2>/dev/null)" != running ]; then
+        if [ -n "$(ip route show default; ip -6 route show default)" ]; then
+            printf 'ok\tonline\n'
+        else
+            printf 'bad\toffline\n'
+        fi
+        return
+    fi
+    all=$(devices ethernet; devices wifi)
+    if devices ethernet | grep -q ' connected'; then
+        on=cable
+    elif devices wifi | grep -q ' connected'; then
+        # The network's name is whatever its owner typed: no control characters,
+        # and nmcli's backslashes taken out.
+        on=$(nmcli -t -f ACTIVE,SIGNAL,SSID device wifi list --rescan no 2>/dev/null |
+            sed -n 's/^yes:\([0-9]*\):\(.*\)$/\2 \1%/p' | head -n 1 | tr -d '\000-\037\177' |
+            sed 's/\\\(.\)/\1/g')
+        on=${on:-Wi-Fi}
+    elif echo "$all" | grep -q ' connecting'; then
+        printf 'bad\tconnecting…\n'
+        return
+    else
+        printf 'bad\toffline\n'
+        return
+    fi
+    case $(nmcli networking connectivity 2>/dev/null) in
+    portal) printf 'bad\t%s, sign in\n' "$on" ;;
+    limited | none) printf 'bad\t%s, no internet\n' "$on" ;;
+    *) printf 'ok\t%s\n' "$on" ;;
+    esac
+}
+
 # What the kernel said about missing firmware, the usual reason for no Wi-Fi.
 problems() {
     log=$(journalctl -k -b --no-pager -o cat 2>/dev/null |
@@ -156,7 +192,8 @@ menu() {
 case "${1:-}" in
 "") menu ;;
 check) check ;;
+status) status ;;
 steady) steady "${2:-}" ;;
 report) report ;;
-*) echo "usage: fyi-network [check | steady [off] | report]" >&2; exit 2 ;;
+*) echo "usage: fyi-network [check | status | steady [off] | report]" >&2; exit 2 ;;
 esac

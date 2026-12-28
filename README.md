@@ -181,7 +181,8 @@ time zone, and offers to encrypt the disk. Secure Boot has to be off for now.
 ### Network
 
 A cable works by itself. For Wi-Fi, open **Network** in the app menu, or click
-**online**/**offline** in the panel. It also says what's wrong when something is: nothing
+the network in the panel, which shows what you're on: `cable`, or the Wi-Fi's name and
+signal, and `no internet` in amber when nothing loads. The app also says what's wrong when something is: nothing
 plugged in, Wi-Fi switched off, missing firmware, a sign-in page, or DNS. The Wi-Fi networks
 you use on the live USB are there on the installed fyi too.
 

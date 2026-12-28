@@ -61,7 +61,7 @@ window#waybar {
 
 #cpu,
 #memory,
-#network {
+#custom-network {
   color: @foreground;
   padding: 0 8px;
 }

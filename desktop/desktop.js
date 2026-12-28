@@ -319,7 +319,7 @@
     tickStats();
     $("bar-cpu").innerHTML = `${icon("cpu")}${Math.round(cpuAverage())}%`;
     $("bar-mem").innerHTML = `${icon("memory")}${stats.memUsed.toFixed(1)}G`;
-    $("bar-net").innerHTML = `${icon("network")}online`;
+    $("bar-net").innerHTML = `${icon("network")}cable`;
   }
 
   renderClock();

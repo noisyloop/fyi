@@ -176,7 +176,10 @@ PanelWindow {
             rightPadding: 8
         }
         Label {
-            text: Stats.online ? "online" : "offline"
+            text: Stats.network
+            color: Stats.networkOk ? Theme.foreground : Theme.amber
+            Layout.maximumWidth: 260
+            elide: Text.ElideRight
             leftPadding: 8
             rightPadding: 8
             MouseArea {

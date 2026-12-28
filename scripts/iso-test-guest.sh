@@ -27,6 +27,8 @@ check "the internet answers" until_ok 30 curl -fsI -m 10 https://archlinux.org
 check "only NetworkManager runs the network" is "$(systemctl is-active systemd-networkd)" inactive
 check "the firewall is on" sudo nft list chain inet fyi input
 
+check "the panel says cable" until_ok 30 sh -c 'fyi-network status | grep -q "^ok.cable$"'
+
 # --- Wi-Fi: two simulated radios, one the router and one this PC. The PC's side
 # runs as you, without sudo, as the Network app does.
 if [ "$mode" = live ]; then

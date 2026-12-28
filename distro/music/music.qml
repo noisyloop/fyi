@@ -1,8 +1,8 @@
-// Music: btw's small music player. Plays the songs in ~/Music (or the files
+// Music: fyi's small music player. Plays the songs in ~/Music (or the files
 // and folders it's given), with search, shuffle and repeat. Settings (volume,
-// shuffle, repeat) are saved to ~/.config/btw/music.conf.
+// shuffle, repeat) are saved to ~/.config/fyi/music.conf.
 //
-// btw-music opens it (`quickshell -p /usr/share/btw/music/music.qml`) and,
+// fyi-music opens it (`quickshell -p /usr/share/fyi/music/music.qml`) and,
 // when it's already open, hands it new files through Quickshell's IPC
 // (`quickshell ipc -p ... call music open <paths>`).
 //
@@ -20,7 +20,7 @@ ShellRoot {
     settings.watchFiles: false
 
     readonly property string home: Quickshell.env("HOME")
-    readonly property string library: Quickshell.env("BTW_MUSIC_DIR")
+    readonly property string library: Quickshell.env("FYI_MUSIC_DIR")
         || Quickshell.env("XDG_MUSIC_DIR") || home + "/Music"
     readonly property var extensions: ["mp3", "flac", "ogg", "oga", "opus", "m4a", "aac", "wav", "aiff", "aif"]
 
@@ -325,10 +325,10 @@ ShellRoot {
         return parts.length ? parts.join(" · ") : (current >= 0 ? folder(tracks[current]) : "");
     }
 
-    // ~/.config/btw/music.conf: key=value lines.
+    // ~/.config/fyi/music.conf: key=value lines.
     FileView {
         id: conf
-        path: (Quickshell.env("XDG_CONFIG_HOME") || root.home + "/.config") + "/btw/music.conf"
+        path: (Quickshell.env("XDG_CONFIG_HOME") || root.home + "/.config") + "/fyi/music.conf"
         printErrors: false
         onLoaded: {
             for (const line of text().split("\n")) {
@@ -351,7 +351,7 @@ ShellRoot {
     Timer {
         id: saveSoon
         interval: 300
-        onTriggered: conf.setText("# btw music player\nvolume=" + root.volume.toFixed(2)
+        onTriggered: conf.setText("# fyi music player\nvolume=" + root.volume.toFixed(2)
             + "\nshuffle=" + (root.shuffle ? "yes" : "no") + "\nrepeat=" + root.repeat + "\n")
     }
 
@@ -373,7 +373,7 @@ ShellRoot {
     }
 
     Component.onCompleted: {
-        const opened = (Quickshell.env("BTW_MUSIC_OPEN") || "").split("\n").filter(p => p);
+        const opened = (Quickshell.env("FYI_MUSIC_OPEN") || "").split("\n").filter(p => p);
         load(opened, opened.length > 0);
     }
 

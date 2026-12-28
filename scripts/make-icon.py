@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Draws the btw app icon: a green Sierpinski triangle on black.
+"""Draws the fyi app icon: a green Sierpinski triangle on black.
 
-The triangle is the ▲ in the btw logo, drawn as a fractal (btw's identity).
+The triangle is the ▲ in the fyi logo, drawn as a fractal (fyi's identity).
 Writes assets/AppIcon.svg (no dependencies) and assets/AppIcon.png at
 1024x1024 (needs Pillow: pip install pillow).
 

@@ -1,12 +1,12 @@
 #!/bin/sh
 # Alt+Tab: focuses the next (or previous) window on the current workspace.
-#   btw-window next | previous
+#   fyi-window next | previous
 # Minimized windows are left out; the panel brings those back.
 set -u
 case "${1:-}" in
 next) step=1 ;;
 previous) step=-1 ;;
-*) echo "usage: btw-window next | previous" >&2; exit 2 ;;
+*) echo "usage: fyi-window next | previous" >&2; exit 2 ;;
 esac
 
 id=$(swaymsg -r -t get_tree | jq -r --argjson step "$step" '

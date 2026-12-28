@@ -1,4 +1,4 @@
-// The btw panel, along the bottom: menu button and open windows on the left;
+// The fyi panel, along the bottom: menu button and open windows on the left;
 // workspaces, status and clock on the right. waybar's layout is the same.
 import QtQuick
 import QtQuick.Layouts
@@ -46,7 +46,7 @@ PanelWindow {
         spacing: 0
 
         Label {
-            text: "▲ btw"
+            text: "▲ fyi"
             color: Theme.accent
             font.bold: true
             Layout.fillHeight: true

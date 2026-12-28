@@ -1,12 +1,12 @@
 #!/bin/sh
 # Opens the user's web browser or file manager, whichever they've chosen as
-# the default, falling back to Firefox and Thunar (what the btw ISO ships).
-#   btw-open browser | files
+# the default, falling back to Firefox and Thunar (what the fyi ISO ships).
+#   fyi-open browser | files
 
 # Starts a default app by its .desktop name if it's installed.
 launch() {
     id=${1%.desktop}
-    [ -n "$id" ] && btw-apps | cut -f1 | grep -qxF "$id" && exec btw-launch "$id"
+    [ -n "$id" ] && fyi-apps | cut -f1 | grep -qxF "$id" && exec fyi-launch "$id"
 }
 
 case "${1:-}" in
@@ -19,7 +19,7 @@ files)
     exec thunar
     ;;
 *)
-    echo "usage: btw-open browser | files" >&2
+    echo "usage: fyi-open browser | files" >&2
     exit 2
     ;;
 esac

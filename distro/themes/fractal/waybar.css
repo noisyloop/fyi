@@ -1,4 +1,4 @@
-/* btw fractal theme: waybar. Mirrors desktop/theme.css. */
+/* fyi fractal theme: waybar. Mirrors desktop/theme.css. */
 @define-color background #07080a;
 @define-color surface #121614;
 @define-color foreground #e7efe9;
@@ -19,7 +19,7 @@ window#waybar {
   border-top: 1px solid @line;
 }
 
-#custom-btw {
+#custom-fyi {
   color: @accent;
   font-weight: bold;
   padding: 0 12px;

@@ -16,7 +16,7 @@ if [[ -z $WAYLAND_DISPLAY && $(tty) == /dev/tty1 ]]; then
         started=$SECONDS
         # Leaving the desktop logs out, so it never leaves an open shell
         # behind. Only a desktop that couldn't start does, to find out why.
-        if btw-session || ((SECONDS - started >= 10)); then
+        if fyi-session || ((SECONDS - started >= 10)); then
             exit
         fi
         unset started

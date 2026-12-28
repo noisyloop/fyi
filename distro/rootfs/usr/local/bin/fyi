@@ -1,14 +1,14 @@
 #!/bin/sh
-# One command for btw: its own tools, and every installed app by name.
+# One command for fyi: its own tools, and every installed app by name.
 #
-#   btw                      this help, with btw's tools
-#   btw fractals             a btw tool (any btw-<name> command, with its arguments)
-#   btw firefox              an installed app, by name or desktop id
-#   btw apps                 list the installed apps
-#   btw start                open btw (in a window inside another desktop)
+#   fyi                      this help, with fyi's tools
+#   fyi fractals             an fyi tool (any fyi-<name> command, with its arguments)
+#   fyi firefox              an installed app, by name or desktop id
+#   fyi apps                 list the installed apps
+#   fyi start                open fyi (in a window inside another desktop)
 #
 # Apps are matched by desktop id, then name, then the start of a name, all
-# ignoring case; if several match, btw lists them instead of guessing.
+# ignoring case; if several match, fyi lists them instead of guessing.
 set -u
 
 tools() {
@@ -16,28 +16,28 @@ tools() {
   fractals                 pick and tune the wallpaper
   wallpaper set <name>     switch fractal (mandelbulb, mandelbox, sierpinski, menger)
   wallpaper still|live     the still picture, or the live fractal
-  bar toggle               switch between the btw shell and waybar
+  bar toggle               switch between the fyi shell and waybar
   music [files]            play ~/Music, or the files and folders given
   menu                     open the app menu
   open browser|files       your default browser or file manager
-  update [branch]          update btw from GitHub
-  start                    open btw
+  update [branch]          update fyi from GitHub
+  start                    open fyi
   apps                     list the installed apps
 EOF
 }
 
 help() {
-    echo "usage: btw <tool or app> [arguments]"
+    echo "usage: fyi <tool or app> [arguments]"
     echo
-    echo "btw's tools:"
+    echo "fyi's tools:"
     tools
     echo
-    echo "Anything else opens an installed app: btw firefox, btw thunar, ..."
+    echo "Anything else opens an installed app: fyi firefox, fyi thunar, ..."
 }
 
-# Installed apps from btw-apps: "id<TAB>name<TAB>description".
+# Installed apps from fyi-apps: "id<TAB>name<TAB>description".
 apps() {
-    btw-apps | cut -f1-3
+    fyi-apps | cut -f1-3
 }
 
 open_app() {
@@ -45,17 +45,17 @@ open_app() {
     list=$(apps)
     for field in 1 2; do
         hit=$(printf '%s\n' "$list" | awk -F '\t' -v q="$query" -v f=$field 'tolower($f) == q { print $1; exit }')
-        [ -n "$hit" ] && exec btw-launch "$hit"
+        [ -n "$hit" ] && exec fyi-launch "$hit"
     done
     hits=$(printf '%s\n' "$list" | awk -F '\t' -v q="$query" 'index(tolower($2), q) == 1')
     case $(printf '%s' "$hits" | grep -c .) in
-    1) exec btw-launch "$(printf '%s' "$hits" | cut -f1)" ;;
+    1) exec fyi-launch "$(printf '%s' "$hits" | cut -f1)" ;;
     0)
-        echo "btw: no tool or app called '$1' (btw apps lists the apps)" >&2
+        echo "fyi: no tool or app called '$1' (fyi apps lists the apps)" >&2
         exit 1
         ;;
     *)
-        echo "btw: '$1' could be any of these:" >&2
+        echo "fyi: '$1' could be any of these:" >&2
         printf '%s\n' "$hits" | awk -F '\t' '{ printf "  %-24s %s\n", $2, $3 }' >&2
         exit 1
         ;;
@@ -68,13 +68,13 @@ shift
 case $name in
 -h | --help | help) help ;;
 apps) apps | sort -t "$(printf '\t')" -k2 -f | awk -F '\t' '{ printf "  %-28s %s\n", $2, $3 }' ;;
-start) exec btw-session "$@" ;;
+start) exec fyi-session "$@" ;;
 # Internal helpers rather than tools.
-session | launch | window) echo "btw: try 'btw start' or 'btw <app>'" >&2; exit 2 ;;
+session | launch | window) echo "fyi: try 'fyi start' or 'fyi <app>'" >&2; exit 2 ;;
 *)
-    # A btw tool, if there's a btw-<name> command; otherwise an app.
+    # An fyi tool, if there's an fyi-<name> command; otherwise an app.
     case $name in *[!a-z0-9-]*) ;; *)
-        command -v "btw-$name" >/dev/null && exec "btw-$name" "$@" ;;
+        command -v "fyi-$name" >/dev/null && exec "fyi-$name" "$@" ;;
     esac
     open_app "$name"
     ;;

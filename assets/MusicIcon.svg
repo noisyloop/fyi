@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-<!-- Music, btw's music player: the player's waveform and playhead in btw's frame. -->
+<!-- Music, fyi's music player: the player's waveform and playhead in fyi's frame. -->
 <rect x="100" y="100" width="824" height="824" rx="185" fill="#07080a"/>
   <rect x="244.7" y="437.0" width="28.5" height="150" rx="14.3" fill="#3ddc97"/>
   <rect x="290.7" y="382.0" width="28.5" height="260" rx="14.3" fill="#3ddc97"/>

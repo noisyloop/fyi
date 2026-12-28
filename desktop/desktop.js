@@ -1,6 +1,6 @@
-// The btw desktop preview: a classic floating-window session in the
+// The fyi desktop preview: a classic floating-window session in the
 // browser, with the panel, app menu and shortcuts of the real one (Sway and
-// the btw shell). They share one palette (see theme.css and distro/shell/).
+// the fyi shell). They share one palette (see theme.css and distro/shell/).
 (function () {
   "use strict";
 
@@ -70,10 +70,10 @@
     return `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICON_PATHS[name] || ""}</svg>`;
   }
 
-  // The btw mark: a Sierpinski triangle, mint at the top fading to amber.
+  // The fyi mark: a Sierpinski triangle, mint at the top fading to amber.
   let logoCount = 0;
   function logo(depth = 4) {
-    const id = `btw-grad-${++logoCount}`;
+    const id = `fyi-grad-${++logoCount}`;
     const tris = [];
     (function split(x, y, size, d) {
       if (d === 0) {
@@ -332,14 +332,14 @@
   const FS = {
     "/": {
       etc: {
-        hostname: "btw\n",
-        "os-release": 'NAME="btw"\nPRETTY_NAME="btw (Arch Linux)"\nID=btw\nID_LIKE=arch\nBUILD_ID=rolling\nANSI_COLOR="38;2;61;220;151"\nHOME_URL="https://github.com/noisyloop/fyi"\nLOGO=btw\n',
+        hostname: "fyi\n",
+        "os-release": 'NAME="fyi"\nPRETTY_NAME="fyi (Arch Linux)"\nID=fyi\nID_LIKE=arch\nBUILD_ID=rolling\nANSI_COLOR="38;2;61;220;151"\nHOME_URL="https://github.com/noisyloop/fyi"\nLOGO=fyi\n',
         "pacman.conf": "[options]\nHoldPkg = pacman glibc\nArchitecture = x86_64\nColor\nILoveCandy\nParallelDownloads = 5\n\n[core]\nInclude = /etc/pacman.d/mirrorlist\n\n[extra]\nInclude = /etc/pacman.d/mirrorlist\n",
       },
       home: {
-        btw: {
+        fyi: {
           ".bashrc": "# ~/.bashrc\n[[ $- != *i* ]] && return\nalias ls='ls --color=auto'\nPS1='[\\u@\\h \\W]\\$ '\nfastfetch\n",
-          "README.txt": "Welcome to btw.\n\nThe app menu is the btw button in the panel (or Alt+F1).\nNew terminal: Ctrl+Alt+T. Close a window: its × (or Alt+F4).\nWorkspaces: Ctrl+Alt+1 … Ctrl+Alt+5.\n\nTry `fractal list` in a terminal.\n",
+          "README.txt": "Welcome to fyi.\n\nThe app menu is the fyi button in the panel (or Alt+F1).\nNew terminal: Ctrl+Alt+T. Close a window: its × (or Alt+F4).\nWorkspaces: Ctrl+Alt+1 … Ctrl+Alt+5.\n\nTry `fractal list` in a terminal.\n",
           Documents: {
             "todo.md": "- [x] floating windows and a panel\n- [ ] a lock screen\n",
           },
@@ -349,12 +349,12 @@
             "sierpinski.frac": "formula = sierpinski\n",
             "menger.frac": "formula = menger\n",
           },
-          Projects: { btw: { "Makefile": "iso iso-test preview clean\n" } },
+          Projects: { fyi: { "Makefile": "iso iso-test preview clean\n" } },
         },
       },
     },
   };
-  const HOME = "/home/btw";
+  const HOME = "/home/fyi";
 
   function resolvePath(cwd, path) {
     if (!path || path === "~") return HOME;
@@ -392,9 +392,9 @@
       lines.push(`<span class="${color}">${row.trimEnd()}</span>`);
     }
     const info = [
-      `<span class="c-user">btw</span>@<span class="c-user">btw</span>`,
+      `<span class="c-user">fyi</span>@<span class="c-user">fyi</span>`,
       `<span class="c-muted">${"─".repeat(15)}</span>`,
-      ["OS", "btw (Arch Linux) x86_64"],
+      ["OS", "fyi (Arch Linux) x86_64"],
       ["Host", "PC"],
       ["Kernel", "Linux 6.17.4-arch1-1"],
       ["Uptime", uptime()],
@@ -402,7 +402,7 @@
       ["Shell", "bash 5.3.3"],
       ["Display", `${window.screen.width}x${window.screen.height}`],
       ["WM", "Sway (Wayland)"],
-      ["Theme", "btw-fractal [mint / amber]"],
+      ["Theme", "fyi-fractal [mint / amber]"],
       ["Terminal", "foot"],
       ["CPU", `x86-64 (${cores})`],
       ["Memory", `${stats.memUsed.toFixed(2)} GiB / ${stats.memTotal.toFixed(2)} GiB`],
@@ -414,7 +414,7 @@
     return `<div class="fetch"><pre class="fetch-logo">${lines.join("\n")}</pre><pre class="fetch-info">${info.join("\n")}<div class="swatches">${swatches}</div></pre></div>`;
   }
 
-  const COMMANDS = ["help", "fastfetch", "neofetch", "clear", "ls", "cd", "pwd", "cat", "echo", "whoami", "hostname", "uname", "date", "uptime", "history", "pacman", "sudo", "fractal", "open", "btw", "exit"];
+  const COMMANDS = ["help", "fastfetch", "neofetch", "clear", "ls", "cd", "pwd", "cat", "echo", "whoami", "hostname", "uname", "date", "uptime", "history", "pacman", "sudo", "fractal", "open", "fyi", "exit"];
 
   class Terminal {
     constructor(win) {
@@ -432,7 +432,7 @@
 
     promptHTML() {
       const dir = this.cwd === HOME ? "~" : this.cwd === "/" ? "/" : this.cwd.split("/").pop();
-      return `[<span class="c-user">btw@btw</span> <span class="c-dir">${escapeHTML(dir)}</span>]$ `;
+      return `[<span class="c-user">fyi@fyi</span> <span class="c-dir">${escapeHTML(dir)}</span>]$ `;
     }
 
     prompt() {
@@ -516,7 +516,7 @@
         case "help":
           this.printHTML(
             [
-              "<span class=\"c-bold\">btw preview shell</span>, with a few commands:",
+              "<span class=\"c-bold\">fyi preview shell</span>, with a few commands:",
               "  fastfetch           system info",
               "  ls cd pwd cat       look around (try <span class=\"c-yellow\">cat README.txt</span>)",
               "  pacman -Syu         upgrade (pacman -Q lists packages)",
@@ -537,13 +537,13 @@
           this.print(this.cwd);
           break;
         case "whoami":
-          this.print("btw");
+          this.print("fyi");
           break;
         case "hostname":
-          this.print("btw");
+          this.print("fyi");
           break;
         case "uname":
-          this.print(args.includes("-a") ? "Linux btw 6.17.4-arch1-1 #1 SMP PREEMPT_DYNAMIC x86_64 GNU/Linux" : "Linux");
+          this.print(args.includes("-a") ? "Linux fyi 6.17.4-arch1-1 #1 SMP PREEMPT_DYNAMIC x86_64 GNU/Linux" : "Linux");
           break;
         case "date":
           this.print(new Date().toString());
@@ -552,13 +552,13 @@
           this.print(`up ${uptime()}, 1 user, load average: ${(cpuAverage() / 50).toFixed(2)}, 0.31, 0.22`);
           break;
         case "echo":
-          this.print(args.join(" ").replace(/\$USER/g, "btw").replace(/\$HOME/g, HOME).replace(/\$SHELL/g, "/bin/bash"));
+          this.print(args.join(" ").replace(/\$USER/g, "fyi").replace(/\$HOME/g, HOME).replace(/\$SHELL/g, "/bin/bash"));
           break;
         case "history":
           this.print(this.history.map((h, i) => `${String(i + 1).padStart(4)}  ${h}`).join("\n"));
           break;
-        case "btw":
-          this.printHTML('I use <span class="c-user">btw</span>, by the way.');
+        case "fyi":
+          this.printHTML('For your information: this is <span class="c-user">fyi</span>.');
           break;
         case "ls":
           this.ls(args);
@@ -626,7 +626,7 @@
 
     async pacman(args, root) {
       const op = args[0] || "";
-      if (op === "-Q") return this.print(PACKAGES.map((p) => `${p} ${p.startsWith("btw") ? "0.1.0-1" : "rolling"}`).join("\n"));
+      if (op === "-Q") return this.print(PACKAGES.map((p) => `${p} ${p.startsWith("fyi") ? "0.1.0-1" : "rolling"}`).join("\n"));
       if (op.startsWith("-Q")) return this.print(`${PACKAGES.length + 192}`);
       if (!op.startsWith("-S")) return this.print("usage:  pacman <operation> [...]\ntry: pacman -Syu, pacman -Q, sudo pacman -S <package>");
       if (!root) return this.printHTML('<span class="c-red">error:</span> you cannot perform this operation unless you are root.');
@@ -680,7 +680,7 @@
   // ---------- apps ----------
 
   function openTerminal(firstCommand) {
-    const win = createWindow("terminal", "btw@btw: ~");
+    const win = createWindow("terminal", "fyi@fyi: ~");
     const term = new Terminal(win);
     if (firstCommand) {
       term.printHTML(`${term.promptHTML()}${escapeHTML(firstCommand)}`);
@@ -823,8 +823,8 @@
   function openNotes() {
     const win = createWindow("notes", "Notes");
     const area = el("textarea", { class: "notes", "aria-label": "Notes", spellcheck: "false", placeholder: "Write something. It stays in this browser." });
-    area.value = storage("btw-notes", "");
-    area.addEventListener("input", () => store("btw-notes", area.value));
+    area.value = storage("fyi-notes", "");
+    area.addEventListener("input", () => store("fyi-notes", area.value));
     win.body.append(area);
     win.focusTarget = area;
     area.focus();
@@ -832,14 +832,14 @@
   }
 
   function openAbout() {
-    const win = createWindow("about", "About btw");
+    const win = createWindow("about", "About fyi");
     win.body.append(
       el(
         "div",
         { class: "about", html: logo(5) },
-        el("h2", {}, "btw"),
+        el("h2", {}, "fyi"),
         el("p", { html: "Arch Linux with a fractal soul." }),
-        el("p", { html: "This is a <b>preview</b> of the desktop running in your browser. The real one is Sway with the btw shell, in the same palette." }),
+        el("p", { html: "This is a <b>preview</b> of the desktop running in your browser. The real one is Sway with the fyi shell, in the same palette." }),
       ),
     );
     return win;
@@ -879,14 +879,14 @@
   async function boot(skipLog) {
     if (!skipLog) {
       await powerSequence([
-        "GRUB: booting btw (linux)",
+        "GRUB: booting fyi (linux)",
         ok("Started Journal Service."),
         ok("Reached target Local File Systems."),
         ok("Started Firewall."),
         ok("Started Network Configuration."),
         ok("Started Network Name Resolution."),
         ok("Reached target Graphical Interface."),
-        ok("Started the btw desktop on tty1."),
+        ok("Started the fyi desktop on tty1."),
       ]);
       await sleep(250);
     }
@@ -898,8 +898,8 @@
     closeLauncher();
     for (const id of Object.keys(windows)) closeWindow(Number(id));
     const overlay = await powerSequence(
-      [ok("Stopped the btw desktop on tty1."), ok("Stopped Network Name Resolution."), ok("Unmounted /boot."), ok("Reached target System Power Off."), restart ? "reboot: Restarting system" : "reboot: Power down"],
-      restart ? null : "Powered off. Click or press any key to boot btw.",
+      [ok("Stopped the fyi desktop on tty1."), ok("Stopped Network Name Resolution."), ok("Unmounted /boot."), ok("Reached target System Power Off."), restart ? "reboot: Restarting system" : "reboot: Power down"],
+      restart ? null : "Powered off. Click or press any key to boot fyi.",
     );
     for (let i = 1; i <= WORKSPACES; i++) order[i] = [];
     currentWs = 1;
@@ -924,10 +924,10 @@
     { id: "files", name: "Files", desc: "Browse your home folder", cat: "System", icon: "files", open: openFiles },
     { id: "monitor", name: "System Monitor", desc: "CPU, memory and processes", cat: "System", icon: "monitor", open: openMonitor },
     { id: "notes", name: "Notes", desc: "A scratchpad that remembers", cat: "Office", icon: "notes", open: openNotes },
-    { id: "about", name: "About btw", desc: "What this is", cat: "System", icon: "about", open: openAbout },
+    { id: "about", name: "About fyi", desc: "What this is", cat: "System", icon: "about", open: openAbout },
     { id: "lock", name: "Lock", desc: "Lock the screen", cat: "Power", icon: "lock", power: true, open: lock },
-    { id: "restart", name: "Restart", desc: "Reboot btw", cat: "Power", icon: "restart", power: true, open: () => shutdown(true) },
-    { id: "shutdown", name: "Shut down", desc: "Power off btw", cat: "Power", icon: "power", power: true, open: () => shutdown(false) },
+    { id: "restart", name: "Restart", desc: "Reboot fyi", cat: "Power", icon: "restart", power: true, open: () => shutdown(true) },
+    { id: "shutdown", name: "Shut down", desc: "Power off fyi", cat: "Power", icon: "power", power: true, open: () => shutdown(false) },
   ];
   const APPS_BY_ID = Object.fromEntries(APPS.map((a) => [a.id, a]));
   const CATEGORIES = ["All", "System", "Graphics", "Office", "Power"];

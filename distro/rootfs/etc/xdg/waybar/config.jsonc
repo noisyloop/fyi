@@ -1,15 +1,15 @@
-// btw desktop panel (style: distro/themes/fractal/waybar.css). btw-bar runs
-// waybar with both from /usr/share/btw/config.
+// fyi desktop panel (style: distro/themes/fractal/waybar.css). fyi-bar runs
+// waybar with both from /usr/share/fyi/config.
 {
   "layer": "top",
   "position": "bottom",
   "height": 38,
-  "modules-left": ["custom/btw", "wlr/taskbar"],
+  "modules-left": ["custom/fyi", "wlr/taskbar"],
   "modules-right": ["sway/workspaces", "cpu", "memory", "network", "clock"],
-  "custom/btw": {
-    "format": "▲ btw",
+  "custom/fyi": {
+    "format": "▲ fyi",
     "tooltip": false,
-    "on-click": "btw-menu"
+    "on-click": "fyi-menu"
   },
   "wlr/taskbar": {
     "format": "{icon} {title:.24}",

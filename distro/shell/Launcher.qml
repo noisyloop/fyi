@@ -1,4 +1,4 @@
-// The btw app menu: search, tabs, and a list of apps and power actions, laid
+// The fyi app menu: search, tabs, and a list of apps and power actions, laid
 // out like the browser preview's launcher (desktop/). Keys: type to search,
 // Up/Down to choose, Enter to open, Tab/Shift+Tab to change tab, Esc to close.
 import QtQuick
@@ -19,7 +19,7 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
-    WlrLayershell.namespace: "btw-menu"
+    WlrLayershell.namespace: "fyi-menu"
     color: Qt.rgba(0.016, 0.02, 0.024, 0.42)
 
     property string tab: "All"

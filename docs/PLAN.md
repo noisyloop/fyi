@@ -1,19 +1,19 @@
-# btw plan
+# fyi plan
 
 A Linux desktop that looks like nothing else and works the way people expect: floating
 windows, a panel, an app menu, and the usual shortcuts.
 
-Identity: **btw is fractal.** Recursive and self-similar, from the app icon to the boot
+Identity: **fyi is fractal.** Recursive and self-similar, from the app icon to the boot
 splash, the wallpaper and the desktop theme.
 
 Linux only for now: an installer for Arch-based systems, and an ISO for PCs.
 
 ## Done
 
-- [x] **btw on any Arch system.** `install.sh` installs btw as its own Sway session next to
-      the existing desktop, with its configs in `/usr/share/btw`.
+- [x] **fyi on any Arch system.** `install.sh` installs fyi as its own Sway session next to
+      the existing desktop, with its configs in `/usr/share/fyi`.
 - [x] **PC ISO.** A live USB that installs itself, built with archiso (`make iso`).
-- [x] **btw shell.** Panel, app menu and notifications in QML on Quickshell
+- [x] **fyi shell.** Panel, app menu and notifications in QML on Quickshell
       (`distro/shell/`). Only `Sway.qml` knows the compositor.
 - [x] **Apps.** Fractals and Music.
 - [x] **Classic desktop.** Floating windows, a panel with the open windows, and no logo-key

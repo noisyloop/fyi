@@ -8,7 +8,7 @@ nobody has attacked a running system. To report a vulnerability, open an issue.
 
 | Severity | What | Now |
 |---|---|---|
-| High | The installer and `btw-update` ran code from a different repository than this one | Both use this repository only, in a folder of its own (`~/.local/share/fyi`) |
+| High | The installer and `fyi-update` ran code from a different repository than this one | Both use this repository only, in a folder of its own (`~/.local/share/fyi`) |
 | Medium | Window titles, song tags and notifications were shown as possible markup. A web page chooses its window's title, so it could make the panel load a picture from any address | Always plain text (`Bar.qml`, `Launcher.qml`, `Toasts.qml`, `music.qml`) |
 | Medium | A notification's icon could be a web address, which the shell fetched | Only local files, icon names and pictures sent by the app (`Notifications.qml`) |
 | Medium | **Log out** on an installed PC went back to a text console that was still logged in | Leaving the desktop logs out (`.bash_profile`). A shell stays only if the desktop couldn't start |
@@ -37,7 +37,7 @@ certain file was pushed, with write access to the repository.
 - **No screen lock.** Anyone at an unattended PC can use it. The most important one to do next.
 - **No disk encryption** in the installer: a stolen disk can be read.
 - **Secure Boot has to be off** for the ISO.
-- **Updates trust GitHub and this repository.** `btw-update` installs the newest `main`, as
+- **Updates trust GitHub and this repository.** `fyi-update` installs the newest `main`, as
   root; commits aren't signed or checked. Protect the account with two-factor sign-in and the
   branch with a rule.
 - **The ISO has a checksum, not a signature,** and it's built in `archlinux:latest`, unpinned,

@@ -1,5 +1,5 @@
 pragma Singleton
-// btw's notification service (in place of mako): it receives notifications
+// fyi's notification service (in place of mako): it receives notifications
 // from apps over D-Bus and keeps the ones on screen in `popups`, newest first.
 // Toasts.qml draws them.
 import QtQuick
@@ -40,7 +40,7 @@ Singleton {
 
     // A notification's picture as something safe to load: a local file, one
     // Quickshell got from the app itself, or an icon by name. Never a web
-    // address: any program could then make btw fetch it.
+    // address: any program could then make fyi fetch it.
     function picture(source) {
         source = source || "";
         if (source.startsWith("/"))
@@ -65,10 +65,10 @@ Singleton {
         n.dismiss();
     }
 
-    // In a window inside another desktop (btw-session sets BTW_IN_WINDOW), no
-    // server: that desktop keeps its notifications. Otherwise btw, if it
-    // started first, would take them from it until btw closed.
-    readonly property bool inWindow: (Quickshell.env("BTW_IN_WINDOW") || "") !== ""
+    // In a window inside another desktop (fyi-session sets FYI_IN_WINDOW), no
+    // server: that desktop keeps its notifications. Otherwise fyi, if it
+    // started first, would take them from it until fyi closed.
+    readonly property bool inWindow: (Quickshell.env("FYI_IN_WINDOW") || "") !== ""
 
     LazyLoader {
         active: !root.inWindow

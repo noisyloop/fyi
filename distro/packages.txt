@@ -1,4 +1,4 @@
-# btw's packages, one per line. The ISO also gets iso/packages.txt.
+# fyi's packages, one per line. The ISO also gets iso/packages.txt.
 base
 mkinitcpio
 sudo
@@ -16,10 +16,10 @@ waybar
 foot
 fuzzel
 mako
-# Runs the btw shell (distro/shell): bar, app menu and notifications.
+# Runs the fyi shell (distro/shell): bar, app menu and notifications.
 quickshell
 libnotify
-# btw-window (Alt+Tab) reads Sway's window list with it.
+# fyi-window (Alt+Tab) reads Sway's window list with it.
 jq
 # Lets the logged-in user restart and shut down from the app menu.
 polkit

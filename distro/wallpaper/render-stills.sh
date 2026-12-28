@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Renders the still wallpapers, one per fractal, from the live wallpaper's
 # shaders: distro/themes/fractal/stills/<fractal>.png, 2560x1600. They're
-# committed, like the .qsb files, so building btw doesn't need a GPU. Rerun
+# committed, like the .qsb files, so building fyi doesn't need a GPU. Rerun
 # after changing the shaders or the camera times in render-stills.qml.
 # Needs a Wayland desktop with a GPU, Quickshell and Pillow (python-pillow).
 set -euo pipefail
@@ -11,7 +11,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$out"
 
-BTW_STILLS_OUT="$tmp" QT_QPA_PLATFORM=wayland quickshell -p "$PWD/render-stills.qml" 2>&1 |
+FYI_STILLS_OUT="$tmp" QT_QPA_PLATFORM=wayland quickshell -p "$PWD/render-stills.qml" 2>&1 |
     grep -E "saved|FAILED|ERROR" || true
 
 # Scaled displays render at a multiple of the size asked for; scale to 2560x1600

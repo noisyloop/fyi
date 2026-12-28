@@ -1,27 +1,27 @@
 #!/usr/bin/env bash
-# Builds out/btw-x86_64.iso: btw for PCs, as a live USB that boots
+# Builds out/fyi-x86_64.iso: fyi for PCs, as a live USB that boots
 # on BIOS and UEFI (real PCs and VMs alike) and can install itself to a disk
-# with "Install btw" (usr/local/bin/btw-install).
+# with "Install fyi" (usr/local/bin/fyi-install).
 #
 # Runs as root in an Arch Linux x86-64 container (make iso):
 #
 #   docker run --rm --privileged -v "$PWD:/work" archlinux:latest /work/distro/iso/build-iso.sh
 #
 # The profile is Arch's own minimal "baseline" archiso profile for booting,
-# with btw on top: its packages and files (../packages.txt, ../install-files.sh,
+# with fyi on top: its packages and files (../packages.txt, ../install-files.sh,
 # ../rootfs), plus what a PC needs (packages.txt here, stage/ here).
 set -euo pipefail
 
 iso="$(cd "$(dirname "$0")" && pwd)"
 distro="$(dirname "$iso")"
 repo="$(dirname "$distro")"
-out="${BTW_OUT:-$repo/out}"
-work="$(mktemp -d /var/tmp/btw-iso.XXXXXX)"
+out="${FYI_OUT:-$repo/out}"
+work="$(mktemp -d /var/tmp/fyi-iso.XXXXXX)"
 trap 'rm -rf "$work"' EXIT
 profile="$work/profile"
 air="$profile/airootfs"
 
-version="${BTW_VERSION:-$(cat "$repo/VERSION")}"
+version="${FYI_VERSION:-$(cat "$repo/VERSION")}"
 [[ -n $version ]] || { echo "VERSION is empty" >&2; exit 1; }
 
 # --- build tools --------------------------------------------------------------
@@ -38,22 +38,22 @@ cp -P "$base/airootfs/etc/localtime" "$air/etc/"
 cp "$base/airootfs/etc/mkinitcpio.conf.d/archiso.conf" "$air/etc/mkinitcpio.conf.d/"
 # Keeps the live system from mounting the PC's own partitions by itself.
 cp -rP "$base/airootfs/etc/systemd/system-generators" "$air/etc/systemd/"
-# Its menus say btw, not Arch Linux.
+# Its menus say fyi, not Arch Linux.
 find "$profile/efiboot" "$profile/grub" "$profile/syslinux" -type f -name '*.c*' \
-  -exec sed -i 's/Arch Linux/btw/g' {} +
+  -exec sed -i 's/Arch Linux/fyi/g' {} +
 
-# --- packages: btw's, plus a PC's ---------------------------------------------
+# --- packages: fyi's, plus a PC's ---------------------------------------------
 {
   grep -Ev '^\s*(#|$)' "$distro/packages.txt"
   grep -Ev '^\s*(#|$)' "$iso/packages.txt"
 } | sort -u >"$profile/packages.x86_64"
 
-# --- btw's files -----------------------------------------------------------------
+# --- fyi's files -----------------------------------------------------------------
 # mkarchiso copies airootfs in before it installs the packages, and some of
-# btw's files replace ones that packages ship (sway's config, nftables.conf,
-# ...). So btw's files wait in a stage, and a pacman hook that runs after
+# fyi's files replace ones that packages ship (sway's config, nftables.conf,
+# ...). So fyi's files wait in a stage, and a pacman hook that runs after
 # every package is in copies them over and removes itself (airootfs/etc/pacman.d/hooks).
-stage="$air/var/lib/btw-iso/stage"
+stage="$air/var/lib/fyi-iso/stage"
 mkdir -p "$stage"
 cp -r "$distro/rootfs/." "$stage/"
 "$distro/install-files.sh" "$stage"
@@ -79,7 +79,7 @@ want() { # want <target> <unit> [<unit dir>]
 want multi-user.target NetworkManager.service
 want multi-user.target systemd-resolved.service
 want multi-user.target nftables.service
-want multi-user.target btw-pacman-init.service /etc/systemd/system
+want multi-user.target fyi-pacman-init.service /etc/systemd/system
 want sysinit.target systemd-timesyncd.service
 ln -sf /usr/lib/systemd/system/NetworkManager-dispatcher.service \
   "$stage/etc/systemd/system/dbus-org.freedesktop.nm-dispatcher.service"
@@ -94,10 +94,10 @@ ln -sf /run/systemd/resolve/stub-resolv.conf "$air/etc/resolv.conf"
   cat <<EOF
 #!/usr/bin/env bash
 # shellcheck disable=SC2034
-iso_name="btw"
-iso_label="BTW_$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y%m)"
-iso_publisher="btw <https://github.com/noisyloop/fyi>"
-iso_application="btw live and installer"
+iso_name="fyi"
+iso_label="FYI_$(date --date="@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y%m)"
+iso_publisher="fyi <https://github.com/noisyloop/fyi>"
+iso_application="fyi live and installer"
 iso_version="$version"
 install_dir="arch"
 buildmodes=('iso')
@@ -109,7 +109,7 @@ file_permissions=(
 EOF
   (cd "$air" && find . -type f -perm -u+x -printf '%P\n') | sort |
     while read -r f; do printf '  ["/%s"]="0:0:755"\n' "$f"; done
-  (cd "$air" && find var/lib/btw-iso/stage/etc/sudoers.d -type f -printf '%p\n') | sort |
+  (cd "$air" && find var/lib/fyi-iso/stage/etc/sudoers.d -type f -printf '%p\n') | sort |
     while read -r f; do printf '  ["/%s"]="0:0:440"\n' "$f"; done
   echo ')'
 } >"$profile/profiledef.sh"
@@ -117,8 +117,8 @@ EOF
 # --- build ---------------------------------------------------------------------
 mkdir -p "$out"
 mkarchiso -v -r -w "$work/mkarchiso" -o "$work/out" "$profile"
-built=("$work/out"/btw-*.iso)
-name="btw-x86_64.iso"   # no version in it, so a link to the latest one keeps working
+built=("$work/out"/fyi-*.iso)
+name="fyi-x86_64.iso"   # no version in it, so a link to the latest one keeps working
 mv "${built[0]}" "$out/$name"
 # GitHub releases take files under 2 GiB: say so here, not when publishing.
 size=$(stat -c %s "$out/$name")

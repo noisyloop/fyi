@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=fyi
+Comment=The fyi desktop: Sway with the fyi shell and the fractal theme
+Exec=/usr/local/bin/fyi-session
+Type=Application
+DesktopNames=sway

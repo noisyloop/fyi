@@ -1,7 +1,7 @@
-// btw's live wallpaper: the raymarched fractal from the browser preview, on
-// the background layer of every display. btw-wallpaper starts it with
-// `quickshell -p /usr/share/btw/wallpaper`. The fractal, colors and motion
-// come from Settings.qml (~/.config/btw/wallpaper.conf) and change live when
+// fyi's live wallpaper: the raymarched fractal from the browser preview, on
+// the background layer of every display. fyi-wallpaper starts it with
+// `quickshell -p /usr/share/fyi/wallpaper`. The fractal, colors and motion
+// come from Settings.qml (~/.config/fyi/wallpaper.conf) and change live when
 // the Fractals app edits them.
 import QtQuick
 import Quickshell
@@ -9,7 +9,7 @@ import Quickshell.Wayland
 
 ShellRoot {
     id: root
-    // Installed files change only when btw is updated, and the new files land
+    // Installed files change only when fyi is updated, and the new files land
     // one at a time; a reload halfway through would fail. Restart instead.
     settings.watchFiles: false
 
@@ -18,7 +18,7 @@ ShellRoot {
     }
     // Render resolution relative to the screen: raymarching every pixel is
     // costly, and the fractal is soft enough that half looks the same.
-    readonly property real scale: Number(Quickshell.env("BTW_WALLPAPER_SCALE")) || 0.5
+    readonly property real scale: Number(Quickshell.env("FYI_WALLPAPER_SCALE")) || 0.5
     // The camera's clock, shared by every display. Starts a little way in.
     property real clock: 8
 
@@ -44,7 +44,7 @@ ShellRoot {
             screen: modelData
 
             WlrLayershell.layer: WlrLayer.Background
-            WlrLayershell.namespace: "btw-wallpaper"
+            WlrLayershell.namespace: "fyi-wallpaper"
             exclusionMode: ExclusionMode.Ignore
             anchors {
                 top: true

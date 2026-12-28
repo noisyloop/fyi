@@ -1,5 +1,5 @@
 pragma Singleton
-// btw fractal theme for the shell. Same palette as desktop/theme.css and
+// fyi fractal theme for the shell. Same palette as desktop/theme.css and
 // distro/themes/fractal/waybar.css.
 import QtQuick
 import Quickshell

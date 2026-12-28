@@ -1,9 +1,9 @@
-# btw lab
+# fyi lab
 
 **The lab notebook: what we tried, what broke, how we found out why, and what it taught us.**
 
 This isn't the place to report a bug or a vulnerability; open an issue for that. It's
-the record of the fundamentals we learned building btw: an
+the record of the fundamentals we learned building fyi: an
 Arch Linux ISO, a desktop that sits politely inside someone else's desktop, and a music
 player. A lot of it was reverse engineering: reading a log,
 a cgroup or a file's first bytes until the system told us how it
@@ -11,7 +11,7 @@ really works.
 
 We build in the spirit of this year's DEF CON theme, the **age of experimentation**: try
 things, have fun, vibe a little, but find out *why* before moving on. Speed is fine.
-Not knowing what something does is not. So btw is safe from the start: the first
+Not knowing what something does is not. So fyi is safe from the start: the first
 version of each piece shipped locked down, and nothing was "made secure later".
 
 Each experiment has the same five parts:
@@ -19,7 +19,7 @@ Each experiment has the same five parts:
 - **Tried:** what we expected to work.
 - **Saw:** what actually happened.
 - **Dug in:** how we found the real cause.
-- **Changed:** what btw does now, and where.
+- **Changed:** what fyi does now, and where.
 - **Fundamental:** the lesson that applies to the next project.
 
 ---
@@ -38,7 +38,7 @@ Each experiment has the same five parts:
    own config dir, not `~/.config`; claim a D-Bus name only when it's yours to claim.
 6. **Least privilege is precise.** A sudo rule names one command *and* its arguments.
 7. **A password only protects a boundary; know which one.** sudo's password stops a
-   program running as you from becoming root by itself, so btw asks for one everywhere.
+   program running as you from becoming root by itself, so fyi asks for one everywhere.
 8. **Text from outside is data.** A window title, a song's tag or a notification is shown
    as plain text, never as markup.
 9. **Be loud when something fails.** A silent failure looks like success or a crash,
@@ -64,14 +64,14 @@ Each experiment has the same five parts:
 ## Locked down from the first boot
 
 ### No factory password
-- **Tried:** the first images had user `btw`, password `btw`, like many images.
+- **Tried:** the first images had user `fyi`, password `fyi`, like many images.
 - **Saw:** a password everyone knows is a password nobody has. Anything that could reach
   a login or `sudo` could use it.
 - **Changed:** the account starts with no password. The welcome terminal on the live USB's own
-  screen asks you to choose one, through `/usr/local/lib/btw/set-password`. sudo allows
+  screen asks you to choose one, through `/usr/local/lib/fyi/set-password`. sudo allows
   that one script without a password (`/etc/sudoers.d/wheel`) **with no arguments**
   (the trailing `""`), and the script itself refuses to run once
-  `/var/lib/btw/choose-password` is gone. Order matters in sudoers: the last match wins,
+  `/var/lib/fyi/choose-password` is gone. Order matters in sudoers: the last match wins,
   so the rule sits after the `%wheel` line.
 - **Fundamental:** first-run secrets are chosen by the user, once, through a door that
   closes behind them.
@@ -79,7 +79,7 @@ Each experiment has the same five parts:
 ### No SSH server
 - **Changed:** `sshd` is installed but not enabled. If you turn it on, it takes keys
   only: `PasswordAuthentication no`, `KbdInteractiveAuthentication no`,
-  `PermitRootLogin no` (`/etc/ssh/sshd_config.d/10-btw.conf`).
+  `PermitRootLogin no` (`/etc/ssh/sshd_config.d/10-fyi.conf`).
 - **Fundamental:** ship services off. Make turning them on a deliberate act that
   already has safe settings waiting.
 
@@ -98,46 +98,46 @@ Each experiment has the same five parts:
 
 ## Living inside someone else's desktop
 
-btw can run in a window inside any desktop. Most of what we learned here is
+fyi can run in a window inside any desktop. Most of what we learned here is
 about blast radius: a guest must not break the host.
 
 ### `pkill waybar` would have killed the other desktop's bar
-- **Tried:** stop btw's bar by name.
+- **Tried:** stop fyi's bar by name.
 - **Saw:** that also matches the user's own waybar and mako.
-- **Changed:** `btw-bar` records each program it starts in a pid file per Sway instance,
-  and before killing a PID it reads `/proc/<pid>/cmdline` to check it's still btw's
+- **Changed:** `fyi-bar` records each program it starts in a pid file per Sway instance,
+  and before killing a PID it reads `/proc/<pid>/cmdline` to check it's still fyi's
   (PIDs get reused).
 - **Fundamental:** act on what you started, verified, never on a name.
 
 ### Never read or write `~/.config`
-- **Changed:** btw keeps its configs in `/usr/share/btw/config` and passes them to each
+- **Changed:** fyi keeps its configs in `/usr/share/fyi/config` and passes them to each
   program (`sway --config`, `waybar -c`, `mako --config`, …). `install.sh --uninstall`
-  removes exactly the files in `/usr/share/btw/installed-files`, and leaves packages alone.
+  removes exactly the files in `/usr/share/fyi/installed-files`, and leaves packages alone.
 - **Fundamental:** an installer should be able to say every file it touched, and take
   all of them back.
 
-### btw's window told the whole login that the desktop was Sway
-- **Saw:** inside another desktop, apps started hiding and new windows opened in btw.
-- **Dug in:** Arch's `/etc/sway/config.d/50-systemd-user.conf` exports btw's display to
+### fyi's window told the whole login that the desktop was Sway
+- **Saw:** inside another desktop, apps started hiding and new windows opened in fyi.
+- **Dug in:** Arch's `/etc/sway/config.d/50-systemd-user.conf` exports fyi's display to
   the whole systemd user session.
 - **Changed:** the window config leaves that include out.
 - **Fundamental:** read what your dependencies do on startup. Defaults are written for
   the common case, not for yours.
 
-### btw could steal every notification on the desktop
-- **Saw:** if btw opened while the outer desktop's notification server was restarting,
-  btw took `org.freedesktop.Notifications`, and every notification went into btw's
+### fyi could steal every notification on the desktop
+- **Saw:** if fyi opened while the outer desktop's notification server was restarting,
+  fyi took `org.freedesktop.Notifications`, and every notification went into fyi's
   window until it closed.
-- **Changed:** in window mode `btw-session` sets `BTW_IN_WINDOW=1`, and neither the btw
+- **Changed:** in window mode `fyi-session` sets `FYI_IN_WINDOW=1`, and neither the fyi
   shell nor mako starts a server.
 - **Fundamental:** a shared bus name is first-come, first-served. Don't race for names
   that belong to someone else.
 
 ### Killed with signal 9 before the window appeared
 - **Dug in:** the log recorded how Sway ended and which cgroup it started in. App
-  launchers run each app in a systemd unit and clean it up; btw, as their child, was
+  launchers run each app in a systemd unit and clean it up; fyi, as their child, was
   cleaned up with them.
-- **Changed:** `btw-session` hands btw to the user's systemd as its own transient service
+- **Changed:** `fyi-session` hands fyi to the user's systemd as its own transient service
   (`systemd-run --user --collect`).
 - **Fundamental:** log *how* a process died (exit code or signal) and *where* it lived.
   It turns a mystery into one line.
@@ -170,7 +170,7 @@ about blast radius: a guest must not break the host.
 - **Fundamental:** turn off format guessing for text you didn't write.
 
 ### Desktop entries are commands
-- **Changed:** `btw-launch` drops `.desktop` field codes (`%f`, `%U`, …) so the menu opens
+- **Changed:** `fyi-launch` drops `.desktop` field codes (`%f`, `%U`, …) so the menu opens
   apps without file arguments, and Music registers no file types, so it never becomes
   another desktop's default player.
 - **Fundamental:** don't register for more than you handle.

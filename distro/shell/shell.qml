@@ -1,9 +1,9 @@
-// The btw shell: btw's own desktop UI, written for Quickshell.
+// The fyi shell: fyi's own desktop UI, written for Quickshell.
 // So far: the panel (in place of waybar), the app menu (fuzzel) and
 // notifications (mako). The lock screen comes next.
 //
-// Run it with `quickshell -p /usr/share/btw/shell`, or switch to it with
-// `btw-bar toggle`.
+// Run it with `quickshell -p /usr/share/fyi/shell`, or switch to it with
+// `fyi-bar toggle`.
 //
 // Only Sway.qml knows which compositor is running, so the shell can move to
 // niri later by adding a file with the same properties.
@@ -12,9 +12,9 @@ import Quickshell
 import Quickshell.Io
 
 ShellRoot {
-    // Installed files change only when btw is updated, and the new files land
+    // Installed files change only when fyi is updated, and the new files land
     // one at a time; a reload halfway through fails ("File not found").
-    // Changes apply the next time btw starts (as for the wallpaper).
+    // Changes apply the next time fyi starts (as for the wallpaper).
     settings.watchFiles: false
 
     // One bar on each display.
@@ -26,7 +26,7 @@ ShellRoot {
     Launcher {}
     Toasts {}
 
-    // btw-menu (Alt+F1) runs `quickshell ipc -p <shell> call menu toggle`.
+    // fyi-menu (Alt+F1) runs `quickshell ipc -p <shell> call menu toggle`.
     IpcHandler {
         target: "menu"
         function toggle(): void {

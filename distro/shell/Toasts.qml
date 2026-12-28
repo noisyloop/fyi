@@ -23,7 +23,7 @@ PanelWindow {
     exclusionMode: ExclusionMode.Normal
     exclusiveZone: 0
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.namespace: "btw-notifications"
+    WlrLayershell.namespace: "fyi-notifications"
     color: "transparent"
     implicitWidth: 380
     implicitHeight: Math.max(1, stack.implicitHeight)
@@ -104,7 +104,7 @@ PanelWindow {
                             Layout.fillWidth: true
                             Label {
                                 Layout.fillWidth: true
-                                text: card.n.appName || "btw"
+                                text: card.n.appName || "fyi"
                                 color: card.critical ? Theme.amber : Theme.muted
                                 font.family: Theme.font
                                 font.pixelSize: 11

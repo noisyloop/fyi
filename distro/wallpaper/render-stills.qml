@@ -13,9 +13,9 @@ ShellRoot {
 
     settings.watchFiles: false
 
-    readonly property string out: Quickshell.env("BTW_STILLS_OUT")
-    readonly property int w: Number(Quickshell.env("BTW_STILLS_WIDTH")) || 2560
-    readonly property int h: Number(Quickshell.env("BTW_STILLS_HEIGHT")) || 1600
+    readonly property string out: Quickshell.env("FYI_STILLS_OUT")
+    readonly property int w: Number(Quickshell.env("FYI_STILLS_WIDTH")) || 2560
+    readonly property int h: Number(Quickshell.env("FYI_STILLS_HEIGHT")) || 1600
     // The moment in the camera's orbit to capture, per fractal: picked so each
     // one shows its best side.
     readonly property var times: ({ mandelbulb: 14, mandelbox: 22, sierpinski: 8, menger: 30 })
@@ -29,7 +29,7 @@ ShellRoot {
 
     FloatingWindow {
         visible: true
-        title: "btw: rendering stills"
+        title: "fyi: rendering stills"
         implicitWidth: 320
         implicitHeight: 200
         color: "#07080a"

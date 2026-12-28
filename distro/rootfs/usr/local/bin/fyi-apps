@@ -1,5 +1,5 @@
 #!/bin/sh
-# Lists the installed apps for the btw app menu, one per line, tab-separated:
+# Lists the installed apps for the fyi app menu, one per line, tab-separated:
 #   id  name  description  icon  categories  keywords
 # Reads the .desktop files in the XDG data dirs. The first file with a given
 # id wins, so ~/.local/share/applications can override or hide system apps.
@@ -37,8 +37,8 @@ done | awk -F '\t' '
             else if (k == "Categories") cats = v
             else if (k == "Keywords") kw = v
             else if ((k == "NoDisplay" || k == "Hidden") && v == "true") hide = 1
-            else if (k == "OnlyShowIn" && v !~ /(^|;)(sway|btw)(;|$)/) hide = 1
-            else if (k == "NotShowIn" && v ~ /(^|;)(sway|btw)(;|$)/) hide = 1
+            else if (k == "OnlyShowIn" && v !~ /(^|;)(sway|fyi)(;|$)/) hide = 1
+            else if (k == "NotShowIn" && v ~ /(^|;)(sway|fyi)(;|$)/) hide = 1
         }
         close(file)
         if (type != "Application" || hide || name == "") next

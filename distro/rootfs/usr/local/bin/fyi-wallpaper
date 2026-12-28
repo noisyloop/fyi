@@ -1,22 +1,22 @@
 #!/bin/sh
-# Draws btw's wallpaper: the live, slowly orbiting 3D fractal (Quickshell and
+# Draws fyi's wallpaper: the live, slowly orbiting 3D fractal (Quickshell and
 # a GPU), or a still picture of the same fractal (swaybg) when there's no GPU
-# to spare, as in a VM without 3D. Its settings are in ~/.config/btw/wallpaper.conf, shared
-# with the Fractals app (btw-fractals), which changes them live.
+# to spare, as in a VM without 3D. Its settings are in ~/.config/fyi/wallpaper.conf, shared
+# with the Fractals app (fyi-fractals), which changes them live.
 #
-#   btw-wallpaper start         start it (Sway runs this at login)
-#   btw-wallpaper set <name>    switch fractal: mandelbulb, mandelbox, sierpinski, menger
-#   btw-wallpaper still|live    use the picture, or the live fractal again
-#   btw-wallpaper list          print the fractals, the current one marked
+#   fyi-wallpaper start         start it (Sway runs this at login)
+#   fyi-wallpaper set <name>    switch fractal: mandelbulb, mandelbox, sierpinski, menger
+#   fyi-wallpaper still|live    use the picture, or the live fractal again
+#   fyi-wallpaper list          print the fractals, the current one marked
 #
-# Like btw-bar, it stops only what it started in this btw session.
+# Like fyi-bar, it stops only what it started in this fyi session.
 set -u
 
-conf="${XDG_CONFIG_HOME:-$HOME/.config}/btw/wallpaper.conf"
-shell=/usr/share/btw/wallpaper
-stills=/usr/share/backgrounds/btw
-log="$HOME/.local/state/btw-wallpaper.log"
-pids="${XDG_RUNTIME_DIR:-$HOME/.local/state}/btw-wallpaper.$(basename "${SWAYSOCK:-default}").pids"
+conf="${XDG_CONFIG_HOME:-$HOME/.config}/fyi/wallpaper.conf"
+shell=/usr/share/fyi/wallpaper
+stills=/usr/share/backgrounds/fyi
+log="$HOME/.local/state/fyi-wallpaper.log"
+pids="${XDG_RUNTIME_DIR:-$HOME/.local/state}/fyi-wallpaper.$(basename "${SWAYSOCK:-default}").pids"
 fractals="mandelbulb mandelbox sierpinski menger"
 
 get() { # get <key> <default>
@@ -84,7 +84,7 @@ start() {
         # If it can't draw (no shader support), fall back to the picture.
         sleep 1.5
         if ! kill -0 "$new" 2>/dev/null; then
-            echo "btw-wallpaper: the live wallpaper quit; showing the picture" >>"$log"
+            echo "fyi-wallpaper: the live wallpaper quit; showing the picture" >>"$log"
             new=
         fi
     fi
@@ -100,7 +100,7 @@ stop) stop ;;
 set)
     case " $fractals " in
     *" ${2:-} "*) ;;
-    *) echo "usage: btw-wallpaper set <$(echo $fractals | tr ' ' '|')>" >&2; exit 2 ;;
+    *) echo "usage: fyi-wallpaper set <$(echo $fractals | tr ' ' '|')>" >&2; exit 2 ;;
     esac
     # The live wallpaper watches the file and changes on its own; a still
     # picture is swapped for the new fractal's.
@@ -115,7 +115,7 @@ list)
     for f in $fractals; do [ "$f" = "$cur" ] && echo "* $f" || echo "  $f"; done
     ;;
 *)
-    echo "usage: btw-wallpaper [start|set <fractal>|still|live|list]" >&2
+    echo "usage: fyi-wallpaper [start|set <fractal>|still|live|list]" >&2
     exit 2
     ;;
 esac

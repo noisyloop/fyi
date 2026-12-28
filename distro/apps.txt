@@ -1,10 +1,10 @@
-# Extra apps that come with btw; none for now. install.sh fetches each one into
+# Extra apps that come with fyi; none for now. install.sh fetches each one into
 # ~/.local/share/fyi/apps/<name> and runs its own ./install.sh as you. For the
 # ISO, distro/apps/<name>.sh <source dir> <destdir> installs it system-wide.
 # An app that's already installed another way (its command is already there)
 # is left alone. ./install.sh --no-apps skips them all.
 #
-# Give the full commit, not a branch: it's code that runs on every btw, so what
+# Give the full commit, not a branch: it's code that runs on every fyi, so what
 # was reviewed is what gets installed.
 #
 # name   git repository   commit   command

@@ -85,6 +85,12 @@ ln -sf /usr/lib/systemd/system/NetworkManager-dispatcher.service \
   "$stage/etc/systemd/system/dbus-org.freedesktop.nm-dispatcher.service"
 ln -sf /usr/lib/systemd/system/systemd-resolved.service \
   "$stage/etc/systemd/system/dbus-org.freedesktop.resolve1.service"
+# Only NetworkManager may run the network. A first boot turns on what systemd
+# recommends, its own network service included, and two of them get in each
+# other's way (or hold up the start for two minutes).
+for unit in systemd-networkd.service systemd-networkd.socket systemd-networkd-wait-online.service; do
+  ln -sf /dev/null "$stage/etc/systemd/system/$unit"
+done
 # Straight into airootfs, not the stage: during the build, pacstrap's chroot
 # has the build machine's resolv.conf mounted over this path.
 ln -sf /run/systemd/resolve/stub-resolv.conf "$air/etc/resolv.conf"

@@ -8,14 +8,23 @@
 # The disk you pick is erased and gets: a 1 MiB BIOS boot partition, a 1 GiB
 # EFI system partition (mounted at /boot) and an ext4 root for the rest.
 # GRUB is set up for both BIOS and UEFI, so the disk starts either way.
+#
+# The root is encrypted (LUKS2) unless you say no. The EFI partition, with the
+# kernel, can't be: the PC has to read it before it can ask for the passphrase.
 set -euo pipefail
+export LC_ALL=C.UTF-8
 
 mnt=/mnt/fyi-install
+# The unlocked root. The same name as when the installed fyi starts.
+crypt=fyi-root
 
 say() { printf '\n  %s\n' "$@"; }
 pause() { read -rp $'\n  Press Enter to close. ' _ || true; }
 die() { printf '\n  %s\n' "$@" >&2; pause; exit 1; }
-cleanup() { mountpoint -q "$mnt" && umount -R "$mnt" 2>/dev/null; true; }
+cleanup() {
+    if mountpoint -q "$mnt"; then umount -R "$mnt" 2>/dev/null || true; fi
+    if [[ -e /dev/mapper/$crypt ]]; then cryptsetup close "$crypt" 2>/dev/null || true; fi
+}
 failed() {
     printf '\n  Installing stopped with an error (line %s). The disk may be half set up:\n  run Install fyi again to start over.\n' "$1" >&2
     cleanup
@@ -39,6 +48,7 @@ fi
 src=/run/archiso/airootfs
 [[ -d $src/usr/bin ]] || die "Can't find the live system's files ($src)."
 
+cleanup # left over from an install that stopped
 clear
 say "Install fyi" "" "This puts fyi on a disk of this PC. The disk you choose is erased."
 
@@ -103,6 +113,37 @@ while :; do
     echo "  Not a time zone I know. It's Region/City, like America/Chicago."
 done
 
+# --- encryption --------------------------------------------------------------------
+say "Encrypt the disk? Without the passphrase, nobody can read your files, even with" \
+    "the disk in another PC. You type it each time the PC starts."
+encrypt=yes
+passphrase=
+while :; do
+    read -rp $'\n  Encrypt? [Y/n] ' e
+    case $e in
+    "" | [yY]*) break ;;
+    [nN]*) encrypt=no; break ;;
+    esac
+done
+if [[ $encrypt == yes ]]; then
+    say "Choose a passphrase of 8 characters or more; a few random words are best." \
+        "It's typed with the US keyboard layout, here and when the PC starts."
+    while :; do
+        IFS= read -rsp "  Passphrase: " passphrase; echo
+        IFS= read -rsp "  Again: " again; echo
+        if [[ $passphrase != "$again" ]]; then
+            echo "  They didn't match. Try again."
+        elif ((${#passphrase} < 8)); then
+            echo "  That's shorter than 8 characters."
+        elif [[ $passphrase == *[!\ -~]* ]]; then
+            echo "  Use only plain letters, digits, spaces and symbols: you may not be able to type others at startup."
+        else
+            break
+        fi
+    done
+    unset again
+fi
+
 say "Everything on $desc will be erased." ""
 read -rp "  Type erase to install fyi on it: " ok
 [[ $ok == erase ]] || die "Nothing was changed."
@@ -110,6 +151,9 @@ read -rp "  Type erase to install fyi on it: " ok
 # --- disk ------------------------------------------------------------------------
 part() { if [[ $1 =~ [0-9]$ ]]; then echo "${1}p$2"; else echo "$1$2"; fi; }
 say "Partitioning $disk..."
+# What was on the disk before isn't encrypted. An SSD can drop all of it at once;
+# other disks can't, and what's there is overwritten bit by bit as fyi is used.
+if [[ $encrypt == yes ]]; then blkdiscard -f "$disk" >/dev/null 2>&1 || true; fi
 wipefs -qa "$disk"
 sfdisk -q "$disk" <<'SFDISK'
 label: gpt
@@ -121,6 +165,23 @@ udevadm settle
 esp=$(part "$disk" 2)
 root=$(part "$disk" 3)
 mkfs.fat -F 32 -n FYI-ESP "$esp" >/dev/null
+luks_uuid=
+if [[ $encrypt == yes ]]; then
+    say "Encrypting..."
+    luks=$root
+    # Through pipes, so neither secret shows up in the list of programs.
+    printf '%s' "$passphrase" | cryptsetup luksFormat --batch-mode --type luks2 --key-file - "$luks"
+    # A second way in, for a forgotten passphrase: 40 characters, 200 bits.
+    letters=$(head -c 4096 /dev/urandom | LC_ALL=C tr -dc 'a-km-np-z2-9')
+    recovery=$(fold -w 5 <<<"${letters:0:40}" | paste -sd-)
+    ((${#recovery} == 47)) || die "Couldn't make a recovery key. Run Install fyi again."
+    cryptsetup luksAddKey --batch-mode --key-file <(printf '%s' "$passphrase") "$luks" <(printf '%s' "$recovery")
+    printf '%s' "$passphrase" | cryptsetup open --key-file - "$luks" "$crypt"
+    unset passphrase letters
+    luks_uuid=$(cryptsetup luksUUID "$luks")
+    [[ -n $luks_uuid ]] || die "Couldn't encrypt the disk. Run Install fyi again."
+    root=/dev/mapper/$crypt
+fi
 mkfs.ext4 -q -F -L fyi-root "$root"
 mkdir -p "$mnt"
 mount "$root" "$mnt"
@@ -141,7 +202,23 @@ rm -f "$mnt/etc/mkinitcpio.conf.d/archiso.conf" "$mnt/var/lib/fyi/choose-passwor
     "$mnt/etc/systemd/system-generators/systemd-gpt-auto-generator"
 rm -rf "$mnt/etc/systemd/system/getty@tty1.service.d"
 
+# The Wi-Fi networks you chose on this USB work on the installed fyi too.
+for f in /etc/NetworkManager/system-connections/*.nmconnection /etc/NetworkManager/conf.d/90-fyi-steady.conf; do
+    [[ -f $f ]] || continue
+    mode=600
+    [[ $f == *.conf ]] && mode=644
+    install -Dm"$mode" "$f" "$mnt$f"
+done
+
 genfstab -U "$mnt" >"$mnt/etc/fstab"
+if [[ -n $luks_uuid ]]; then
+    # The keyboard comes before autodetect, so one plugged in later works too.
+    cat >"$mnt/etc/mkinitcpio.conf.d/fyi-encrypt.conf" <<'CONF'
+# Asks for the disk's passphrase at startup (from Install fyi). Without sd-encrypt
+# here, this PC doesn't start.
+HOOKS=(base systemd keyboard autodetect microcode modconf kms sd-vconsole block sd-encrypt filesystems fsck)
+CONF
+fi
 echo fyi >"$mnt/etc/hostname"
 ln -sf "/usr/share/zoneinfo/$tz" "$mnt/etc/localtime"
 printf 'uninitialized\n' >"$mnt/etc/machine-id"
@@ -159,6 +236,10 @@ unset pw hash
 arch-chroot "$mnt" mkinitcpio -P >/dev/null
 sed -i -e 's/^GRUB_DISTRIBUTOR=.*/GRUB_DISTRIBUTOR="fyi"/' -e 's/^GRUB_TIMEOUT=.*/GRUB_TIMEOUT=2/' \
     "$mnt/etc/default/grub"
+if [[ -n $luks_uuid ]]; then
+    sed -i "s|^GRUB_CMDLINE_LINUX=.*|GRUB_CMDLINE_LINUX=\"rd.luks.name=$luks_uuid=$crypt\"|" "$mnt/etc/default/grub"
+    grep -q "$luks_uuid" "$mnt/etc/default/grub" || die "Couldn't set up the start menu for the encrypted disk."
+fi
 arch-chroot "$mnt" grub-install --target=i386-pc "$disk" >/dev/null 2>&1
 arch-chroot "$mnt" grub-install --target=x86_64-efi --efi-directory=/boot --boot-directory=/boot \
     --removable >/dev/null 2>&1
@@ -168,10 +249,29 @@ if [[ -d /sys/firmware/efi ]]; then
         --bootloader-id=fyi >/dev/null 2>&1 || echo "  (Couldn't add fyi to the PC's boot menu; it starts from the disk anyway.)"
 fi
 arch-chroot "$mnt" grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1
+if [[ -n $luks_uuid ]]; then
+    # Never finish with a disk that can't be unlocked at startup.
+    grep -q "rd.luks.name=$luks_uuid" "$mnt/boot/grub/grub.cfg" &&
+        arch-chroot "$mnt" lsinitcpio /boot/initramfs-linux.img | grep systemd-cryptsetup >/dev/null ||
+        die "The installed fyi couldn't unlock its disk at startup. Run Install fyi again."
+fi
 
 sync
 cleanup
 trap - ERR
+if [[ -n $luks_uuid ]]; then
+    say "Your recovery key, for if you forget the passphrase:" "" "    $recovery" "" \
+        "Write it down now, with the dashes, and keep it away from this PC. It isn't" \
+        "saved anywhere and isn't shown again. Without it and the passphrase, your files are gone."
+    last=${recovery##*-}
+    while :; do
+        read -rp $'\n  Type its last five characters once you have it (or skip): ' typed
+        [[ $typed == "$last" || $typed == skip ]] && break
+        echo "  That's not it."
+    done
+    unset recovery last typed
+    clear
+fi
 say "fyi is installed on $disk." "" "Take out the USB stick, then restart. Log in as fyi with your password."
 read -rp $'\n  Restart now? [y/N] ' r
 [[ $r == [yY]* ]] && systemctl reboot

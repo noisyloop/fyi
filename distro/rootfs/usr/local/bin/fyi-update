@@ -65,7 +65,7 @@ whole_os=no
 [[ $fyi_only == yes ]] && whole_os=no
 
 curl -fsI -m 15 https://github.com >/dev/null 2>&1 ||
-    die "no internet. Connect first (Wi-Fi in the app menu), then run fyi-update again."
+    die "no internet. Connect first (Network in the app menu), then run fyi-update again."
 
 # --- the system's packages ----------------------------------------------------------
 if [[ $whole_os == yes ]]; then

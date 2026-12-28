@@ -176,9 +176,17 @@ PanelWindow {
             rightPadding: 8
         }
         Label {
-            text: Stats.online ? "online" : "offline"
+            text: Stats.network
+            color: Stats.networkOk ? Theme.foreground : Theme.amber
+            Layout.maximumWidth: 260
+            elide: Text.ElideRight
             leftPadding: 8
             rightPadding: 8
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: Sway.dispatch("exec foot --config /usr/share/fyi/config/foot/foot.ini -T Network -e fyi-network")
+            }
         }
         Label {
             id: clock

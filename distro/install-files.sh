@@ -21,7 +21,7 @@ put() { # put <mode> <source> <destination below root>
   manifest+=("$3")
 }
 
-for bin in fyi fyi-session fyi-bar fyi-apps fyi-launch fyi-menu fyi-open fyi-update fyi-wallpaper fyi-fractals fyi-welcome fyi-music fyi-window fyi-lock; do
+for bin in fyi fyi-session fyi-bar fyi-apps fyi-launch fyi-menu fyi-open fyi-update fyi-wallpaper fyi-fractals fyi-welcome fyi-music fyi-window fyi-lock fyi-network; do
   put 755 "$src/rootfs/usr/local/bin/$bin" "/usr/local/bin/$bin"
 done
 

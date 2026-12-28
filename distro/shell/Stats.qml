@@ -1,6 +1,5 @@
 pragma Singleton
-// CPU, memory and network status for the bar, read from /proc and /sys
-// every few seconds.
+// CPU, memory and network status for the bar, read every few seconds.
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -10,13 +9,14 @@ Singleton {
 
     property int cpu: 0          // percent busy since the last read
     property real memUsedGiB: 0
-    property bool online: false
+    property string network: "…"   // "cable", "HomeWiFi 72%", "offline", ...
+    property bool networkOk: true
 
     property var lastCpu: null   // [busy, total] jiffies
 
     function parse(text) {
         const lines = text.split("\n");
-        let memTotal = 0, memAvailable = 0, up = false;
+        let memTotal = 0, memAvailable = 0;
         for (const line of lines) {
             const f = line.trim().split(/\s+/);
             if (f[0] === "cpu") {
@@ -32,25 +32,43 @@ Singleton {
                 memTotal = Number(f[1]);
             } else if (f[0] === "MemAvailable:") {
                 memAvailable = Number(f[1]);
-            } else if (f[0] === "up") {
-                up = true;
             }
         }
         memUsedGiB = (memTotal - memAvailable) / 1048576;
-        online = up;
     }
 
     Process {
         id: read
-        // The first line of /proc/stat, two lines of /proc/meminfo, and the
-        // state of each network interface other than loopback.
+        // The first line of /proc/stat and two lines of /proc/meminfo.
         command: ["sh", "-c",
-            "head -n1 /proc/stat; grep -E '^(MemTotal|MemAvailable):' /proc/meminfo; " +
-            "for i in /sys/class/net/*; do [ \"${i##*/}\" = lo ] || cat \"$i/operstate\"; done"]
+            "head -n1 /proc/stat; grep -E '^(MemTotal|MemAvailable):' /proc/meminfo"]
         running: true
         stdout: StdioCollector {
             onStreamFinished: root.parse(text)
         }
+    }
+
+    // "ok" or "bad", a tab, and what to show.
+    Process {
+        id: readNetwork
+        command: ["fyi-network", "status"]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const f = text.trim().split("\t");
+                if (f.length < 2)
+                    return;
+                root.networkOk = f[0] === "ok";
+                root.network = f[1];
+            }
+        }
+    }
+
+    Timer {
+        interval: 5000
+        running: true
+        repeat: true
+        onTriggered: if (!readNetwork.running) readNetwork.running = true
     }
 
     Timer {

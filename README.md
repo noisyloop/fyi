@@ -176,7 +176,41 @@ or use [Fedora Media Writer](https://github.com/FedoraQt/MediaWriter) or
 [balenaEtcher](https://etcher.balena.io) on any system. Boot from it and you're in
 the fyi desktop. To install fyi to a disk, open **Install fyi** from the app menu
 (or run `fyi-install` in a terminal): it asks which disk to use (it's erased) and your
-time zone. Secure Boot has to be off for now.
+time zone, and offers to encrypt the disk. Secure Boot has to be off for now.
+
+### Network
+
+A cable works by itself. For Wi-Fi, open **Network** in the app menu, or click
+the network in the panel, which shows what you're on: `cable`, or the Wi-Fi's name and
+signal, and `no internet` in amber when nothing loads. The app also says what's wrong when something is: nothing
+plugged in, Wi-Fi switched off, missing firmware, a sign-in page, or DNS. The Wi-Fi networks
+you use on the live USB are there on the installed fyi too.
+
+If Wi-Fi drops or won't connect, choose **make it steadier** there (or run
+`fyi network steady`): it turns off power saving and random addresses, which some adapters
+handle badly. If it still doesn't work, `fyi network report` saves the details to
+`~/fyi-network.txt`. It has network names and hardware addresses but no passwords; read it
+before you share it.
+
+### Disk encryption
+
+The installer encrypts the disk (LUKS2) unless you say no. You type the passphrase each time
+the PC starts, on a US keyboard layout, before the usual login. Everything is encrypted except
+the small partition the PC starts from, which holds the kernel.
+
+At the end it shows a **recovery key** once. Write it down and keep it away from the PC: typed
+in place of the passphrase, dashes included, it opens the disk if you forget the passphrase.
+Without either, nobody can get the files back.
+
+To change the passphrase, or make a new recovery key (find the partition with `lsblk -f`; it
+says `crypto_LUKS`):
+
+```sh
+sudo cryptsetup luksChangeKey /dev/sdX3
+sudo systemd-cryptenroll --recovery-key /dev/sdX3
+```
+
+A disk that already has a system on it can't be encrypted this way without reinstalling.
 
 The live USB logs in by itself as `fyi`, since no password exists yet, and its welcome
 terminal asks you to choose one first: `sudo` asks for it, and the installed fyi gets
@@ -198,7 +232,8 @@ On any x86-64 Linux with Docker running:
 
 ```sh
 make iso        # -> out/fyi-x86_64.iso (about 1.7 GB) and its .sha256
-make iso-test   # boots it in QEMU, installs it to a blank disk and boots that
+make iso-test   # boots it in QEMU, installs it encrypted to a blank disk and boots that
+make iso-test ARGS=--plain   # the same, without encryption
 ```
 
 The version comes from `VERSION`. The build container runs with `--privileged`, which

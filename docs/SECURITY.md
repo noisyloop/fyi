@@ -17,6 +17,7 @@ nobody has attacked a running system. To report a vulnerability, open an issue.
 | Low | A `curl … \| bash` cut short could run half a line, such as a shortened `rm -rf` | Nothing runs until the whole script has arrived |
 | Low | The browser preview loaded fonts from Google | It loads nothing from the internet |
 | Medium | Nothing locked the screen of an unattended PC | `fyi-lock`: by hand, after 10 minutes, and before sleep. It uses Wayland's lock protocol, so the screen stays locked even if the lock program crashes |
+| Medium | An installed PC's disk could be read by anyone who had it | The installer encrypts it by default (LUKS2), with a recovery key. The passphrase never appears in a command line |
 
 The GitHub workflows are gone too. One of them published releases by itself when a tag or a
 certain file was pushed, with write access to the repository.
@@ -28,6 +29,8 @@ certain file was pushed, with write access to the repository.
   arguments, which works once.
 - SSH is off, and takes keys only if it's turned on.
 - The firewall on installed PCs drops everything inbound.
+- Changing the network needs no password for someone sitting at the PC who may use sudo, and
+  only for five named actions. Remote logins and other users don't get that.
 - pacman's signing keys are made on each PC, never shipped. Package signatures are checked.
 - The disk installer lists disks, leaves out its own USB stick, and needs the word `erase`.
   The password never appears in a command line.
@@ -39,7 +42,10 @@ certain file was pushed, with write access to the repository.
   (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F3</kbd>), log out there yourself. And if you started fyi
   from one by hand and it crashes, that console is left open; from the login screen, or on a PC
   installed from the ISO, it isn't.
-- **No disk encryption** in the installer: a stolen disk can be read.
+- **The partition the PC starts from isn't encrypted or checked.** Someone with the PC in hand
+  could change the kernel there to catch the passphrase. Secure Boot, below, is what would stop it.
+- **What was on a disk before isn't wiped** when it's encrypted, except on SSDs that can drop it
+  all at once. On a hard disk with old private files, overwrite it first.
 - **Secure Boot has to be off** for the ISO.
 - **Updates trust GitHub and this repository.** `fyi-update` installs the newest `main`, as
   root; commits aren't signed or checked. Protect the account with two-factor sign-in and the

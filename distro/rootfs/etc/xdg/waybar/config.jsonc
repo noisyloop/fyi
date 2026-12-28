@@ -5,7 +5,7 @@
   "position": "bottom",
   "height": 38,
   "modules-left": ["custom/fyi", "wlr/taskbar"],
-  "modules-right": ["sway/workspaces", "cpu", "memory", "network", "clock"],
+  "modules-right": ["sway/workspaces", "cpu", "memory", "custom/network", "clock"],
   "custom/fyi": {
     "format": "▲ fyi",
     "tooltip": false,
@@ -22,11 +22,14 @@
   },
   "cpu": { "format": "cpu {usage}%", "interval": 3 },
   "memory": { "format": "mem {used:0.1f}G", "interval": 5 },
-  "network": {
-    "format-ethernet": "online",
-    "format-wifi": "online",
-    "format-disconnected": "offline",
-    "tooltip-format": "{ipaddr}"
+  // "escape", because anyone nearby can name a Wi-Fi network.
+  "custom/network": {
+    "exec": "fyi-network status | cut -f2",
+    "interval": 5,
+    "escape": true,
+    "max-length": 34,
+    "tooltip": false,
+    "on-click": "foot --config /usr/share/fyi/config/foot/foot.ini -T Network -e fyi-network"
   },
   "clock": { "format": "{:%a %d %b  %H:%M}" }
 }

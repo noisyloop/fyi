@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Network
+GenericName=Wi-Fi and wired
+Comment=Connect to Wi-Fi, and find out why a network doesn't work
+Exec=foot --config /usr/share/fyi/config/foot/foot.ini -T Network -e /usr/local/bin/fyi-network
+Icon=network-wireless
+Categories=Settings;Network;
+Keywords=wifi;wi-fi;wlan;lan;ethernet;network;internet;wireless;cable;

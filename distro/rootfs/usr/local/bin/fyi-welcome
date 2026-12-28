@@ -18,7 +18,7 @@ fi
 # The live USB (the PC ISO): say how to install it and get online.
 if [ -d /run/archiso ]; then
     printf '\n  This is fyi from the USB stick: try it out, nothing is saved.\n'
-    printf '  Install fyi (app menu) puts it on this PC. Wi-Fi (app menu) gets you online.\n\n'
+    printf '  Install fyi (app menu) puts it on this PC. Network (app menu) gets you online.\n\n'
 fi
 command -v fastfetch >/dev/null && fastfetch -c /usr/share/fyi/config/fastfetch/config.jsonc
 exec "${SHELL:-bash}"

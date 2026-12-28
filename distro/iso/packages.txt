@@ -18,14 +18,21 @@ efibootmgr
 arch-install-scripts
 dosfstools
 e2fsprogs
+cryptsetup
 
 # Updating fyi (fyi-update fetches it from GitHub) and keeping track of
 # config files that packages update (pacdiff).
 git
 pacman-contrib
 
-# Wired and Wi-Fi networking ("Wi-Fi" in the app menu is nmtui).
+# Wired and Wi-Fi networking ("Network" in the app menu is fyi-network). Without
+# wireless-regdb, Linux can't use every channel your country allows; Marvell's
+# firmware isn't part of linux-firmware. lspci and lsusb are for its report.
 networkmanager
+wireless-regdb
+linux-firmware-marvell
+pciutils
+usbutils
 
 # Small everyday apps: pictures, video and music files, PDFs.
 imv

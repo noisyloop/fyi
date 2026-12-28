@@ -1,0 +1,28 @@
+# fyi lock screen (palette from distro/themes/fractal). fyi-lock adds the picture.
+color=07080a
+scaling=fill
+font=IBM Plex Sans
+ignore-empty-password
+show-failed-attempts
+indicator-caps-lock
+indicator-radius=70
+indicator-thickness=6
+line-uses-inside
+separator-color=00000000
+inside-color=0e1210d9
+ring-color=24302a
+text-color=e7efe9
+key-hl-color=3ddc97
+bs-hl-color=e8a24a
+inside-ver-color=0e1210d9
+ring-ver-color=3ddc97
+text-ver-color=e7efe9
+inside-clear-color=0e1210d9
+ring-clear-color=8b978f
+text-clear-color=e7efe9
+inside-wrong-color=0e1210d9
+ring-wrong-color=ef6f6c
+text-wrong-color=ef6f6c
+inside-caps-lock-color=0e1210d9
+ring-caps-lock-color=e8a24a
+text-caps-lock-color=e8a24a

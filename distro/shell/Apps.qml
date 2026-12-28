@@ -21,6 +21,7 @@ Singleton {
     ]
 
     readonly property var power: [
+        { id: "lock", name: "Lock", desc: "Lock the screen", tab: "Power", power: true, command: "exec fyi-lock" },
         { id: "logout", name: "Log out", desc: "Leave the desktop", tab: "Power", power: true, command: "exit" },
         { id: "restart", name: "Restart", desc: "Reboot fyi", tab: "Power", power: true, command: "exec systemctl reboot" },
         { id: "shutdown", name: "Shut down", desc: "Power off fyi", tab: "Power", power: true, command: "exec systemctl poweroff" }

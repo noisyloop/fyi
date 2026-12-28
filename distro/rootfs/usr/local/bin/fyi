@@ -19,6 +19,8 @@ tools() {
   bar toggle               switch between the fyi shell and waybar
   music [files]            play ~/Music, or the files and folders given
   menu                     open the app menu
+  lock                     lock the screen
+  lock after <minutes>     how long until it locks by itself (or never)
   open browser|files       your default browser or file manager
   update [branch]          update fyi from GitHub
   start                    open fyi

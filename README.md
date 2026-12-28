@@ -33,7 +33,7 @@ curl -fsSL https://raw.githubusercontent.com/noisyloop/fyi/main/install.sh | bas
 
 Run it as your normal user; it asks for your password when it needs sudo. It:
 
-- installs the packages with pacman: Sway, swaybg, waybar, foot, fuzzel, mako, libnotify,
+- installs the packages with pacman: Sway, swaybg, swaylock, swayidle, waybar, foot, fuzzel, mako, libnotify,
   Quickshell, polkit, xdg-utils, jq, Qt Multimedia and the IBM Plex and DejaVu fonts. Ones
   you already have are skipped, and any your repos don't carry are skipped with a warning.
 - puts fyi's scripts in `/usr/local/bin` (`fyi-session`, `fyi-update`, `fyi-menu`, …) and
@@ -63,7 +63,7 @@ in your own desktop.
 
 Everything works with the mouse:
 
-- **▲ fyi** in the panel opens the app menu: search, browse by category, and log out,
+- **▲ fyi** in the panel opens the app menu: search, browse by category, and lock, log out,
   restart or shut down under **Power**.
 - **The panel** lists the open windows. Click one to bring it up, click it again to minimize
   it, and middle-click it or use its **×** to close it.
@@ -82,9 +82,16 @@ The shortcuts are the usual ones. The logo key isn't used for anything.
 | <kbd>Alt</kbd>+<kbd>F4</kbd> | Close |
 | <kbd>Alt</kbd>+<kbd>F9</kbd> / <kbd>F10</kbd> / <kbd>F11</kbd> | Minimize / maximize or restore / full screen |
 | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>1</kbd>…<kbd>5</kbd> | Switch workspace (with <kbd>Shift</kbd>: take the window along) |
-| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Delete</kbd> | Log out, restart or shut down |
+| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>L</kbd> | Lock the screen |
+| <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Delete</kbd> | Lock, log out, restart or shut down |
 
 They're in `distro/rootfs/etc/sway/config`.
+
+The screen locks by itself after 10 minutes without input, and before the PC sleeps; your
+password unlocks it. A playing video holds it off. `fyi lock after 20` changes the time, and
+`fyi lock after never` leaves only locking by hand and before sleep; both apply the next time
+you log in. In a window, fyi leaves locking to the desktop around it. After three wrong
+passwords, Arch refuses all of them for ten minutes, the right one too.
 
 The wallpaper is a live 3D fractal, slowly orbiting. Without a GPU to spare, as in most
 virtual machines, it's a still picture of the same fractal. Open **Fractals** from the app

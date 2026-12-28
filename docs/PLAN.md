@@ -18,12 +18,12 @@ Linux only for now: an installer for Arch-based systems, and an ISO for PCs.
 - [x] **Apps.** Fractals and Music.
 - [x] **Classic desktop.** Floating windows, a panel with the open windows, and no logo-key
       shortcuts.
+- [x] **Lock screen.** By hand, when idle and before sleep (`fyi-lock`).
 
 ## Next
 
 - [ ] **Try the classic desktop on real hardware,** then drop waybar, fuzzel and mako if the
       shell holds up.
-- [ ] **Lock screen,** by hand and when idle.
 - [ ] **Disk encryption** in the installer.
 - [ ] **Window buttons.** Sway can't draw minimize, maximize and close on title bars; a
       compositor that can would need its own version of `Sway.qml`.

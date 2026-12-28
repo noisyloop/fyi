@@ -1,0 +1,98 @@
+#!/bin/sh
+# Locks the screen with swaylock; your password unlocks it.
+#
+#   fyi-lock                  lock now (Ctrl+Alt+L, or Lock in the app menu)
+#   fyi-lock after <minutes>  lock by itself after this long without input
+#   fyi-lock after never      only lock by hand and before sleep
+#   fyi-lock watch            lock when idle and before sleep (Sway runs this
+#                             at login)
+#
+# The time is kept in ~/.config/fyi/lock and is 10 minutes to begin with. The
+# screen turns off a minute after an idle lock. A playing video holds both off.
+#
+# In a window inside another desktop it does nothing: that desktop has the
+# screen, so it has to do the locking.
+set -u
+conf="${XDG_CONFIG_HOME:-$HOME/.config}/fyi/lock"
+
+# Says why the screen isn't locked. Never quietly: you'd think it was.
+problem() {
+    echo "fyi-lock: $1" >&2
+    if [ -z "$auto" ] && command -v notify-send >/dev/null; then
+        notify-send -u critical "The screen isn't locked" "$1"
+    fi
+    exit 1
+}
+
+# The minutes until it locks, or "never".
+minutes() {
+    m=$(head -n 1 "$conf" 2>/dev/null)
+    case $m in
+    never) echo never ;;
+    [1-9] | [1-9][0-9] | [1-9][0-9][0-9]) echo "$m" ;;
+    *) echo 10 ;;
+    esac
+}
+
+# Whether this session is locked already (not another desktop of yours).
+locked() {
+    for pid in $(pgrep -u "$(id -u)" -x swaylock); do
+        tr '\0' '\n' <"/proc/$pid/environ" 2>/dev/null |
+            grep -qxF "WAYLAND_DISPLAY=${WAYLAND_DISPLAY:-}" && return 0
+    done
+    return 1
+}
+
+lock() {
+    [ -z "${FYI_IN_WINDOW:-}" ] ||
+        problem "fyi is in a window here. Lock the desktop around it instead."
+    command -v swaylock >/dev/null || problem "swaylock isn't installed (sudo pacman -S swaylock)."
+    # Without a password there'd be no way back in (the live USB, before you
+    # choose one).
+    case $(passwd -S 2>/dev/null | cut -d' ' -f2) in
+    L | NP) problem "You have no password yet, so you couldn't unlock it." ;;
+    esac
+    locked && exit 0
+
+    picture="/usr/share/backgrounds/fyi/$(fyi-wallpaper list | sed -n 's/^\* //p').png"
+    set -- --daemonize --config /usr/share/fyi/config/swaylock/config
+    [ -f "$picture" ] && set -- "$@" --image "$picture"
+    # Returns once the screen is locked, so sleep waits for it.
+    # If fyi's look is what's wrong, a plain lock is better than none.
+    swaylock "$@" || swaylock --daemonize --color 07080a ||
+        problem "swaylock couldn't lock the screen."
+}
+
+auto=
+case "${1:-}" in
+"") lock ;;
+--auto)
+    auto=yes
+    lock
+    ;;
+after)
+    case "${2:-}" in
+    never | [1-9] | [1-9][0-9] | [1-9][0-9][0-9]) ;;
+    *) echo "usage: fyi-lock after <1-999 minutes> | never" >&2; exit 2 ;;
+    esac
+    mkdir -p "$(dirname "$conf")" && echo "$2" >"$conf" || exit 1
+    echo "Saved. It applies the next time you log in."
+    ;;
+watch)
+    [ -z "${FYI_IN_WINDOW:-}" ] || exit 0
+    set --
+    m=$(minutes)
+    if [ "$m" != never ]; then
+        set -- timeout $((m * 60)) 'fyi-lock --auto' \
+            timeout $((m * 60 + 60)) 'swaymsg "output * power off"' \
+            resume 'swaymsg "output * power on"'
+    fi
+    # "lock" is loginctl lock-session, which other programs may ask for.
+    exec swayidle -w "$@" before-sleep 'fyi-lock --auto' lock 'fyi-lock --auto' \
+        after-resume 'swaymsg "output * power on"'
+    ;;
+*)
+    echo "usage: fyi-lock [after <minutes>|never]" >&2
+    exit 2
+    ;;
+esac

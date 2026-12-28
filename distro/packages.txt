@@ -1,0 +1,46 @@
+# Packages pacstrapped into the btw factory disk, one per line.
+base
+archlinuxarm-keyring
+linux-aarch64
+# The virtio sound driver, which linux-aarch64 doesn't build (dkms/virtio-snd):
+# DKMS builds it at image build time and again after every kernel update.
+linux-aarch64-headers
+dkms
+mkinitcpio
+sudo
+# ssh and scp; sshd is off (see build.sh and rootfs/etc/ssh/sshd_config.d).
+openssh
+# The firewall: rootfs/etc/nftables.conf.
+nftables
+less
+vim
+
+# Desktop. The VM has no GPU acceleration, so the session is Sway (wlroots can
+# render on the CPU with pixman); Hyprland needs GLES and comes later.
+sway
+swaybg
+waybar
+foot
+fuzzel
+mako
+# Runs the btw shell (distro/shell): bar, app menu and notifications.
+quickshell
+libnotify
+# Lets the logged-in user restart and shut down from the app menu.
+polkit
+# Sound, and what Soundgineer (built from distro/apps.txt) runs on.
+pipewire
+wireplumber
+pipewire-pulse
+pipewire-jack
+qt6-declarative
+# Music (distro/music) plays through Qt Multimedia's FFmpeg backend.
+qt6-multimedia
+qt6-multimedia-ffmpeg
+firefox
+thunar
+mousepad
+fastfetch
+btop
+ttf-ibm-plex
+ttf-dejavu

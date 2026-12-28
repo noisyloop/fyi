@@ -1,4 +1,4 @@
-<h1 align="center">btw</h1>
+<h1 align="center">fyi</h1>
 
 <p align="center">
   <a href="https://github.com/noisyloop/btw/releases/latest"><img src="https://img.shields.io/github/v/release/noisyloop/btw?label=release" alt="Latest release"></a>

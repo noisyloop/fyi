@@ -1,6 +1,6 @@
 // Fractals: btw's wallpaper app. Live previews of each fractal to pick from,
 // sliders for hue, glow and motion, and a switch between the live wallpaper
-// and the still picture. Without a GPU (the Mac VM, VMs without 3D) the
+// and the still picture. Without a GPU (VMs without 3D) the
 // previews are the still pictures, and picking one changes the picture. Every change is saved to ~/.config/btw/wallpaper.conf
 // (Settings.qml), which the wallpaper watches, so it changes as you drag.
 //

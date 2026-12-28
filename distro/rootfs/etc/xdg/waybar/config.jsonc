@@ -1,25 +1,30 @@
-// btw desktop bar (style: distro/themes/fractal/waybar.css). btw-bar runs waybar
-// with both from /usr/share/btw/config.
+// btw desktop panel (style: distro/themes/fractal/waybar.css). btw-bar runs
+// waybar with both from /usr/share/btw/config.
 {
   "layer": "top",
-  "position": "top",
-  "height": 30,
-  "modules-left": ["custom/btw", "sway/workspaces"],
-  "modules-center": ["sway/window"],
-  "modules-right": ["cpu", "memory", "network", "clock"],
+  "position": "bottom",
+  "height": 38,
+  "modules-left": ["custom/btw", "wlr/taskbar"],
+  "modules-right": ["sway/workspaces", "cpu", "memory", "network", "clock"],
   "custom/btw": {
     "format": "▲ btw",
     "tooltip": false,
     "on-click": "btw-menu"
   },
+  "wlr/taskbar": {
+    "format": "{icon} {title:.24}",
+    "icon-size": 16,
+    "on-click": "activate",
+    "on-click-middle": "close"
+  },
   "sway/workspaces": {
     "persistent-workspaces": { "1": [], "2": [], "3": [], "4": [], "5": [] }
   },
-  "sway/window": { "max-length": 60 },
   "cpu": { "format": "cpu {usage}%", "interval": 3 },
   "memory": { "format": "mem {used:0.1f}G", "interval": 5 },
   "network": {
-    "format-ethernet": "wired",
+    "format-ethernet": "online",
+    "format-wifi": "online",
     "format-disconnected": "offline",
     "tooltip-format": "{ipaddr}"
   },

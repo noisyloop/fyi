@@ -1,6 +1,6 @@
 // Renders a still picture of each fractal, with the same shader and settings
-// as the live wallpaper, for machines without a GPU to spare (the Mac VM, any
-// VM without 3D). render-stills.sh runs it; the pictures land in
+// as the live wallpaper, for machines without a GPU to spare (any VM
+// without 3D). render-stills.sh runs it; the pictures land in
 // distro/themes/fractal/stills/<fractal>.png.
 //
 // Each fractal is drawn once at full size into an offscreen texture and

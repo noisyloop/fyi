@@ -1,40 +1,38 @@
 #!/usr/bin/env bash
-# Installs the btw desktop on an existing Arch-based system (Arch, Omarchy,
-# EndeavourOS, CachyOS, ...), next to whatever desktop it already has. It
+# Installs the btw desktop on an existing Arch-based system (Arch, CachyOS,
+# EndeavourOS, ...), next to whatever desktop it already has. It
 # replaces any btw already installed, so it's also how you update.
 #
 #   ./install.sh                 install the packages, btw and btw's apps
 #   ./install.sh --no-packages   only copy btw's files (packages already there)
-#   ./install.sh --no-apps       leave out btw's apps (distro/apps.txt), e.g. Soundgineer
+#   ./install.sh --no-apps       leave out btw's apps (distro/apps.txt)
 #   ./install.sh --uninstall     remove btw's files (packages are left alone)
 #
-# Without a checkout, it fetches btw first (into ~/.local/share/btw/src):
-#   curl -fsSL https://raw.githubusercontent.com/noisyloop/btw/main/install.sh | bash
+# Without a checkout, it fetches btw first (into ~/.local/share/fyi/src):
+#   curl -fsSL https://raw.githubusercontent.com/noisyloop/fyi/main/install.sh | bash
 # Once installed, btw-update [branch] fetches the newest btw and reinstalls it.
 #
 # btw becomes a separate "btw" session: pick it on the login screen, or run
 # btw-session from a text console. It keeps its configs in /usr/share/btw and
-# doesn't touch your ~/.config, so your current desktop (e.g. Omarchy's
-# Hyprland) stays exactly as it is.
+# doesn't touch your ~/.config, so your current desktop stays
+# exactly as it is.
 set -euo pipefail
-REPO="${BTW_REPO:-https://github.com/noisyloop/btw.git}"
+{ # bash reads up to the closing brace before it runs anything, so a download
+  # that's cut short runs nothing.
+REPO="${BTW_REPO:-https://github.com/noisyloop/fyi.git}"
 BRANCH="${BTW_BRANCH:-main}"
-SRC="${XDG_DATA_HOME:-$HOME/.local/share}/btw/src"
+SRC="${XDG_DATA_HOME:-$HOME/.local/share}/fyi/src"
 
 # Sway and its helpers, the btw shell, and what the desktop scripts use.
 PACKAGES=(
   sway swaybg waybar foot fuzzel mako libnotify
-  quickshell polkit xdg-utils
+  quickshell polkit xdg-utils jq
   qt6-multimedia qt6-multimedia-ffmpeg
   ttf-ibm-plex ttf-dejavu
 )
-# What btw's apps (distro/apps.txt) need to build: Soundgineer is C++ with a
-# Qt Quick window and a PipeWire (JACK) engine.
-APP_PACKAGES=(
-  base-devel cmake ninja pkgconf git
-  pipewire-jack qt6-declarative
-)
-APPS="${XDG_DATA_HOME:-$HOME/.local/share}/btw/apps"
+# What btw's apps (distro/apps.txt) need to build.
+APP_PACKAGES=(base-devel cmake ninja pkgconf git)
+APPS="${XDG_DATA_HOME:-$HOME/.local/share}/fyi/apps"
 
 step() { printf '\n\033[1;32m==> %s\033[0m\n' "$*"; }
 note() { printf '    %s\n' "$*"; }
@@ -94,6 +92,8 @@ if [[ "${mode:-}" == uninstall ]]; then
   exit 0
 fi
 
+# No apps listed: nothing to fetch, and no build tools needed.
+grep -Eqv '^\s*(#|$)' distro/apps.txt || apps=no
 command -v pacman >/dev/null || die "this needs an Arch-based system with pacman."
 [[ -x distro/install-files.sh ]] || die "run this from a btw checkout (distro/ is missing)."
 
@@ -133,8 +133,8 @@ note "scripts in /usr/local/bin, everything else in /usr/share/btw"
 # btw's apps build and install as you, into ~/.local, with their own
 # installers. One that fails doesn't stop btw: it says so and carries on.
 install_apps() {
-  local name repo branch cmd dir
-  while read -r name repo branch cmd; do
+  local name repo commit cmd dir
+  while read -r name repo commit cmd; do
     [[ -z $name || $name == \#* ]] && continue
     dir="$APPS/$name"
     if [[ ! -d $dir/.git ]] && { command -v "$cmd" >/dev/null || [[ -x $HOME/.local/bin/$cmd ]]; }; then
@@ -142,11 +142,8 @@ install_apps() {
       continue
     fi
     note "$name: fetching"
-    if [[ -d $dir/.git ]]; then
-      git -C "$dir" fetch -q --depth 1 origin "$branch" && git -C "$dir" reset -q --hard FETCH_HEAD
-    else
-      mkdir -p "$APPS" && git clone -q --depth 1 --branch "$branch" "$repo" "$dir"
-    fi || { note "warning: couldn't fetch $name; skipped"; continue; }
+    { git init -q "$dir" && git -C "$dir" fetch -q --depth 1 "$repo" "$commit" &&
+      git -C "$dir" checkout -q --force FETCH_HEAD; } || { note "warning: couldn't fetch $name; skipped"; continue; }
     note "$name: building (this can take a few minutes the first time)"
     if (cd "$dir" && bash ./install.sh) >"$APPS/$name.log" 2>&1; then
       note "$name: installed"
@@ -161,25 +158,23 @@ if [[ $apps == yes ]]; then
 fi
 
 step "Done"
-# btw is the whole system (the PC ISO or the Mac VM): it's already your desktop.
+# btw is the whole system (installed from the PC ISO): it's already your desktop.
 if [[ -f /usr/local/lib/btw/whole-os ]]; then
   note "Log out and back in (app menu, Power) to use the new btw."
   exit 0
 fi
 note "Try it in a window: open btw from your app menu (or run btw-session)."
-note "There it uses Alt instead of Super: Alt+Space apps, Alt+Enter terminal,"
-note "Alt+Shift+E closes it."
+note "Close the window to leave it."
 note ""
 note "Or as your whole desktop: log out and choose \"btw\" on the login screen,"
 note "or switch to a text console (Ctrl+Alt+F3), log in, and run: btw-session"
-note "There: Super+Space apps, Super+Enter terminal, Super+Shift+B switches"
-note "between the btw shell and waybar, Super+Shift+E leaves btw."
-if [[ -d "$HOME/.local/share/omarchy" ]]; then
-  note ""
-  note "Omarchy: your Hyprland setup is untouched. If Omarchy logs you in"
-  note "automatically, log out from its menu to reach the session list."
-fi
 note ""
-note "From a terminal, btw opens btw's tools and apps: btw fractals, btw soundgineer."
+note "The panel at the bottom has the app menu and your windows. Shortcuts:"
+note "Alt+F1 apps, Ctrl+Alt+T terminal, Alt+Tab windows, Alt+F4 close,"
+note "Ctrl+Alt+Delete leave."
+note ""
+note "From a terminal, btw opens btw's tools and apps: btw fractals, btw music."
 note "To update btw later: btw update"
 note "To remove btw: ./install.sh --uninstall"
+exit 0
+}

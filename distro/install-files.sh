@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Copies the btw desktop into a root directory: the scripts, configs, shell,
 # theme and wallpaper, and a "btw" entry for the login screen's session list.
-# Used by build.sh (the Mac VM's disk) and ../install.sh (an existing Arch
+# Used by iso/build-iso.sh (the PC ISO) and ../install.sh (an existing Arch
 # system, with root /).
 #
 #   distro/install-files.sh <root>
@@ -21,12 +21,12 @@ put() { # put <mode> <source> <destination below root>
   manifest+=("$3")
 }
 
-for bin in btw btw-session btw-bar btw-apps btw-launch btw-menu btw-open btw-update btw-wallpaper btw-fractals btw-welcome btw-music; do
+for bin in btw btw-session btw-bar btw-apps btw-launch btw-menu btw-open btw-update btw-wallpaper btw-fractals btw-welcome btw-music btw-window; do
   put 755 "$src/rootfs/usr/local/bin/$bin" "/usr/local/bin/$bin"
 done
 
-# The first password of a btw that starts without one (the Mac VM, the live
-# USB, btw on Windows); it does nothing anywhere else.
+# The first password of a btw that starts without one (the live
+# USB); it does nothing anywhere else.
 put 755 "$src/rootfs/usr/local/lib/btw/set-password" /usr/local/lib/btw/set-password
 
 conf=/usr/share/btw/config

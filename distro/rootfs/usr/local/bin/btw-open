@@ -1,6 +1,6 @@
 #!/bin/sh
 # Opens the user's web browser or file manager, whichever they've chosen as
-# the default, falling back to Firefox and Thunar (what the btw VM ships).
+# the default, falling back to Firefox and Thunar (what the btw ISO ships).
 #   btw-open browser | files
 
 # Starts a default app by its .desktop name if it's installed.

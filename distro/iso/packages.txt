@@ -1,5 +1,5 @@
-# What the PC ISO adds to btw's packages (../packages.txt, minus the Mac VM's
-# arm64 kernel, its keyring and DKMS). build-iso.sh merges the two lists.
+# What the PC ISO adds to btw's packages (../packages.txt).
+# build-iso.sh merges the two lists.
 
 # A PC's kernel, its drivers' firmware (Wi-Fi, graphics, sound) and CPU fixes.
 linux

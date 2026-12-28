@@ -38,6 +38,18 @@ Singleton {
         return out;
     }
 
+    // A notification's picture as something safe to load: a local file, one
+    // Quickshell got from the app itself, or an icon by name. Never a web
+    // address: any program could then make btw fetch it.
+    function picture(source) {
+        source = source || "";
+        if (source.startsWith("/"))
+            return "file://" + source;
+        if (source.startsWith("file:///") || source.startsWith("image://"))
+            return source;
+        return /^[A-Za-z0-9._+-]+$/.test(source) ? Quickshell.iconPath(source, true) : "";
+    }
+
     function remove(n) {
         popups = popups.filter(p => p !== n);
     }
@@ -64,7 +76,8 @@ Singleton {
         NotificationServer {
             keepOnReload: false
             actionsSupported: true
-            bodyMarkupSupported: true
+            // Apps then send plain text (Toasts.qml shows it as it is).
+            bodyMarkupSupported: false
             imageSupported: true
 
             onNotification: n => {

@@ -2,7 +2,7 @@
 Type=Application
 Name=btw
 GenericName=Desktop
-Comment=Open the btw desktop in a window (Alt+Shift+E closes it)
+Comment=Open the btw desktop in a window
 Exec=/usr/local/bin/btw-session
 Icon=btw
 Categories=System;

@@ -1,0 +1,21 @@
+#!/bin/sh
+# Alt+Tab: focuses the next (or previous) window on the current workspace.
+#   btw-window next | previous
+# Minimized windows are left out; the panel brings those back.
+set -u
+case "${1:-}" in
+next) step=1 ;;
+previous) step=-1 ;;
+*) echo "usage: btw-window next | previous" >&2; exit 2 ;;
+esac
+
+id=$(swaymsg -r -t get_tree | jq -r --argjson step "$step" '
+    def windows: [recurse(.nodes[]?, .floating_nodes[]?) | select(.pid != null)];
+    ([recurse(.nodes[]?) | select(.type == "workspace")
+        | select(any(recurse(.nodes[]?, .floating_nodes[]?); .focused))] | first)
+    | windows | sort_by(.id)
+    | if length == 0 then empty else
+        (map(.focused) | index(true)) as $at
+        | .[(if $at == null then 0 else ($at + $step + length) % length end)].id
+      end')
+[ -n "$id" ] && exec swaymsg -q "[con_id=$id] focus"

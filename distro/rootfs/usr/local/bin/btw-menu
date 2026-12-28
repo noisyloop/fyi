@@ -1,5 +1,5 @@
 #!/bin/sh
-# Opens or closes the btw app menu (Super+Space). When the btw shell is
+# Opens or closes the btw app menu (Alt+F1, or the panel's ▲ btw button). When the btw shell is
 # running, its menu is used; otherwise fuzzel.
 shell=/usr/share/btw/shell
 if [ "$(btw-bar running)" = shell ]; then

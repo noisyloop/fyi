@@ -32,7 +32,7 @@ help() {
     echo "btw's tools:"
     tools
     echo
-    echo "Anything else opens an installed app: btw firefox, btw soundgineer, ..."
+    echo "Anything else opens an installed app: btw firefox, btw thunar, ..."
 }
 
 # Installed apps from btw-apps: "id<TAB>name<TAB>description".
@@ -70,7 +70,7 @@ case $name in
 apps) apps | sort -t "$(printf '\t')" -k2 -f | awk -F '\t' '{ printf "  %-28s %s\n", $2, $3 }' ;;
 start) exec btw-session "$@" ;;
 # Internal helpers rather than tools.
-session | launch) echo "btw: try 'btw start' or 'btw <app>'" >&2; exit 2 ;;
+session | launch | window) echo "btw: try 'btw start' or 'btw <app>'" >&2; exit 2 ;;
 *)
     # A btw tool, if there's a btw-<name> command; otherwise an app.
     case $name in *[!a-z0-9-]*) ;; *)

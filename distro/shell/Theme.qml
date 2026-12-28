@@ -20,5 +20,5 @@ Singleton {
     readonly property string font: "IBM Plex Mono"
     readonly property string sans: "IBM Plex Sans"
     readonly property int fontSize: 13
-    readonly property int barHeight: 30
+    readonly property int barHeight: 38
 }

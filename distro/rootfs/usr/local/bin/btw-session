@@ -2,12 +2,11 @@
 # Starts the btw desktop: Sway with btw's own config.
 #
 # From the login screen (the "btw" session) or a text console, btw is the
-# whole desktop. Super+Shift+E leaves it.
+# whole desktop. Log out from the app menu or with Ctrl+Alt+Delete.
 #
-# Inside another desktop (e.g. Omarchy), btw opens in a window, using Alt
-# where it would use Super, since the desktop around it keeps the Super
-# shortcuts. Alt+Shift+E closes it. From the app menu or a terminal, it runs
-# as its own systemd user service, so closing the terminal doesn't close it.
+# Inside another desktop, btw opens in a window; closing the window closes
+# btw. From the app menu or a terminal, it runs as its own systemd user
+# service, so closing the terminal doesn't close it.
 #
 #   btw-session               start btw
 #   btw-session --foreground  stay in the terminal and print everything
@@ -23,11 +22,11 @@ config=/usr/share/btw/config/sway/config
 if [ -n "${WAYLAND_DISPLAY:-}" ]; then
     # Hand btw to the login's own systemd, as a service of its own, and give
     # control back. Run as a child of the terminal or the app launcher, btw
-    # shares their clean-up, and on Omarchy something there kills it (signal
-    # 9) before its window appears. As its own service it belongs to neither.
+    # shares their clean-up and can be killed before its window
+    # appears. As its own service it belongs to neither.
     if [ -z "$foreground" ] && [ -z "${BTW_STARTED:-}" ]; then
         opened() {
-            [ -t 1 ] && echo "btw is opening in a window. Alt+Shift+E closes it."
+            [ -t 1 ] && echo "btw is opening in a window. Close the window to leave it."
             exit 0
         }
         if command -v systemd-run >/dev/null; then
@@ -44,12 +43,12 @@ if [ -n "${WAYLAND_DISPLAY:-}" ]; then
         BTW_STARTED=1 setsid -f "$0" </dev/null >/dev/null 2>&1
         opened
     fi
-    # Alt instead of Super, and without /etc/sway/config.d: Arch's
-    # 50-systemd-user.conf there tells the whole login that the desktop is
-    # now Sway, which would confuse the desktop around the window (Omarchy's
-    # launcher would hide apps and send new windows to btw).
-    window="${XDG_RUNTIME_DIR:-/tmp}/btw-window.conf"
-    sed -e 's/^set \$mod Mod4$/set $mod Mod1/' -e '/^include \/etc\/sway\/config\.d\//d' "$config" >"$window"
+    # Without /etc/sway/config.d: Arch's 50-systemd-user.conf there tells the
+    # whole login that the desktop is now Sway, which would confuse the
+    # desktop around the window. Sway runs commands from this file, so it's
+    # never in /tmp, where another user could put one first.
+    window="${XDG_RUNTIME_DIR:-$HOME/.local/state}/btw-window.conf"
+    sed -e '/^include \/etc\/sway\/config\.d\//d' "$config" >"$window"
     # Closing the window takes away Sway's only display, but Sway itself keeps
     # running, unseen, with its bar and wallpaper. Quit once the display is
     # gone, so closing the window closes btw.
@@ -63,7 +62,7 @@ EOF2
     export BTW_IN_WINDOW=1
 fi
 
-# Without a real GPU (the Mac VM's virtio-gpu, or no render node at all),
+# Without a real GPU (a VM's virtio-gpu, or no render node at all),
 # wlroots renders with pixman on the CPU and draws its own cursor.
 gpu=
 for d in /sys/class/drm/card[0-9]*/device/driver; do
@@ -159,7 +158,7 @@ if [ $status -ne 0 ] && [ -z "${WLR_RENDERER:-}" ] && [ $(($(date +%s) - started
     status=$?
 fi
 
-# 0 is a normal close (Alt+Shift+E or closing the window).
+# 0 is a normal close (logging out or closing the window).
 if [ $status -ne 0 ]; then
     # Sway's own messages, not those of the programs it started (swaybg,
     # waybar, ...), which only report that Sway went away.

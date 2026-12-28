@@ -1,18 +1,18 @@
 #!/bin/sh
-# Starts the btw top bar and notifications: the btw shell (Quickshell), which
+# Starts the btw panel and notifications: the btw shell (Quickshell), which
 # does both, or waybar and mako. The shell is the default; waybar is there if
 # you'd rather, and takes over if the shell can't start. The choice is saved
 # in ~/.config/btw/bar. Only one program can show notifications, so mako runs
 # only with waybar.
 #
 #   btw-bar start    start the chosen bar (Sway runs this at login)
-#   btw-bar toggle   switch between the btw shell and waybar (Super+Shift+B)
+#   btw-bar toggle   switch between the btw shell and waybar
 #   btw-bar which    print the chosen bar
 #   btw-bar running  print what's running in this btw session (shell, waybar or nothing)
 #
 # It stops only the programs it started itself, in this btw session (they're
 # kept in a file per Sway instance), so a waybar or mako belonging to another
-# desktop, such as Omarchy's Hyprland, is never touched.
+# desktop is never touched.
 set -u
 
 conf="${XDG_CONFIG_HOME:-$HOME/.config}/btw/bar"
@@ -21,7 +21,8 @@ shell=/usr/share/btw/shell
 btwconf=/usr/share/btw/config
 log="$HOME/.local/state/btw-bar.log"
 # The programs this btw session started: "<kind> <pid>" per line.
-pids="${XDG_RUNTIME_DIR:-/tmp}/btw-bar.$(basename "${SWAYSOCK:-default}").pids"
+# (Never in /tmp, where another user could put the file first.)
+pids="${XDG_RUNTIME_DIR:-$HOME/.local/state}/btw-bar.$(basename "${SWAYSOCK:-default}").pids"
 
 chosen() {
     if [ "$(cat "$conf" 2>/dev/null)" != waybar ] && command -v quickshell >/dev/null; then
@@ -58,9 +59,8 @@ stop() {
 waybar_and_mako() {
     setsid waybar -c "$btwconf/waybar/config.jsonc" -s "$btwconf/waybar/style.css" >>"$log" 2>&1 </dev/null &
     echo "waybar $!" >>"$pids"
-    # If another desktop's notification service is running (e.g. Omarchy's
-    # mako, when btw runs alongside it), this mako exits and notifications
-    # keep showing there.
+    # If another desktop's notification service is running, this mako exits
+    # and notifications keep showing there.
     # In a window, not at all: the desktop around it shows notifications.
     [ -n "${BTW_IN_WINDOW:-}" ] && return
     setsid mako --config "$btwconf/mako/config" >>"$log" 2>&1 </dev/null &
@@ -73,7 +73,7 @@ start() {
     mkdir -p "$(dirname "$pids")"
     : >"$log"
     if [ "$(chosen)" = shell ]; then
-        # Without a GPU (Sway drawing with pixman, as in the Mac VM), Qt Quick
+        # Without a GPU (Sway drawing with pixman, as in a VM without 3D), Qt Quick
         # uses its software renderer too. Set QT_QUICK_BACKEND to override.
         backend=${QT_QUICK_BACKEND:-}
         [ "${WLR_RENDERER:-}" = pixman ] && backend=${backend:-software}

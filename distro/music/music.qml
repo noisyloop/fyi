@@ -391,6 +391,7 @@ ShellRoot {
         }
 
         component Label: Text {
+            textFormat: Text.PlainText // tags and file names may hold markup
             color: Theme.foreground
             font.family: Theme.sans
             font.pixelSize: 14

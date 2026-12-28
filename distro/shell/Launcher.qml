@@ -68,6 +68,10 @@ PanelWindow {
     }
 
     component Label: Text {
+        // Plain text always: names and titles come from other programs (a web
+        // page sets its window's title), and markup could load pictures from
+        // the internet.
+        textFormat: Text.PlainText
         color: Theme.foreground
         font.family: Theme.sans
         font.pixelSize: 14
@@ -81,9 +85,12 @@ PanelWindow {
 
     Rectangle {
         id: box
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: Math.round(parent.height * 0.12)
-        width: Math.min(620, parent.width - 32)
+        // Above the panel's menu button, like a start menu.
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        anchors.leftMargin: 8
+        anchors.bottomMargin: Theme.barHeight + 8
+        width: Math.min(620, parent.width - 16)
         height: Math.min(column.implicitHeight, parent.height * 0.74)
         radius: 14
         color: Qt.rgba(0.055, 0.071, 0.063, 0.97)
@@ -331,7 +338,7 @@ PanelWindow {
                 Layout.leftMargin: 16
                 spacing: 16
                 Repeater {
-                    model: [["↑↓", "choose"], ["Enter", "open"], ["Tab", "next tab"], ["Esc", "close"], ["Super+Enter", "terminal"]]
+                    model: [["↑↓", "choose"], ["Enter", "open"], ["Tab", "next tab"], ["Esc", "close"], ["Ctrl+Alt+T", "terminal"]]
                     delegate: Label {
                         required property var modelData
                         textFormat: Text.StyledText

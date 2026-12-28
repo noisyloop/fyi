@@ -67,12 +67,12 @@ enum Launcher {
         }
     }
 
-    /// Before the first release exists, the disk image only lives in a Build
-    /// run's artifacts, so let the person pick the one they downloaded.
+    /// Without a signed image for this version (a local build, or before its
+    /// release), let the person pick one they built or downloaded themselves.
     private static func chooseLocalImage() -> URL? {
         let alert = NSAlert()
-        alert.messageText = "No btw release yet"
-        alert.informativeText = "There's no published btw disk image to download yet. If you downloaded btw-factory.tar.gz (or btw-factory.img) from a Build run, choose it."
+        alert.messageText = "No btw download for this version"
+        alert.informativeText = "There's no signed btw disk image to download for this version. If you have a btw-factory.tar.gz (or btw-factory.img) that you built yourself or got from a Build run, you can choose it. btw can't check where it came from, so only use one you trust."
         alert.addButton(withTitle: "Choose…")
         alert.addButton(withTitle: "Quit")
         guard alert.runModal() == .alertFirstButtonReturn else { return nil }

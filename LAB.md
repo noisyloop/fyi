@@ -236,6 +236,9 @@ The trade-offs we know about and chose for now. Revisit them before each release
 
 - **`curl … | bash` and `irm … | iex`** trust GitHub and this repo on first run. The
   script is short and readable; reading it before running it is always an option.
+- **The disk image's signature only protects what the app downloads.** The app itself comes
+  from the same GitHub releases, so whoever could replace the dmg could replace the key in
+  it. Notarization is the next step there.
 - **The dmg is ad-hoc signed, not notarized.** The first open needs right-click → Open.
 - **Clipboard sharing is on** between the Mac and the VM (`VMConfiguration.swift`), and
   `--share` folders are writable. Both are opt-in by what you run in the VM.

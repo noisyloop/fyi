@@ -1,16 +1,25 @@
 import AppKit
 import Foundation
+import ImageVerification
 
-/// The btw factory disk: downloaded once from the latest GitHub release,
-/// unpacked next to the VMs, and cloned (copy-on-write) into each new VM's disk.
+/// The btw factory disk: downloaded once from this version's GitHub release,
+/// checked against btw's release key, unpacked next to the VMs, and cloned
+/// (copy-on-write) into each new VM's disk.
 enum FactoryImage {
-    static let releaseURL = URL(string: "https://github.com/noisyloop/btw/releases/latest/download/btw-factory.tar.gz")!
+    private static let archiveName = "btw-factory.tar.gz"
+    private static let manifestName = "btw-factory.json"
+
+    /// Always this app's own release, never "latest": an older app would
+    /// otherwise get a newer image and keep it as its own.
+    private static func releaseURL(_ file: String) -> URL {
+        URL(string: "https://github.com/noisyloop/fyi/releases/download/v\(version)/\(file)")!
+    }
 
     enum Failure: LocalizedError {
         case notPublished
 
         var errorDescription: String? {
-            "No btw release with a disk image has been published yet."
+            "No signed btw disk image has been published for this version."
         }
     }
 
@@ -29,20 +38,47 @@ enum FactoryImage {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
     }
 
-    static func imageURL() throws -> URL {
-        try directory().appendingPathComponent("btw-factory-\(version).img")
+    /// Only images that passed every check get this name, so one cached before
+    /// btw checked them, or picked by hand, is never taken for a verified one.
+    private static func verifiedImageURL() throws -> URL {
+        try directory().appendingPathComponent("btw-factory-\(version)-verified.img")
     }
 
-    /// Returns the unpacked factory image, downloading it first if needed.
+    /// Returns the unpacked factory image, downloading and checking it first if
+    /// needed. If any check fails, the download is deleted and nothing changes.
     static func ensure() throws -> URL {
-        let image = try imageURL()
+        let image = try verifiedImageURL()
         if FileManager.default.fileExists(atPath: image.path) { return image }
 
-        let archive = try directory().appendingPathComponent("btw-factory.tar.gz")
+        // A development build, or one without a release key, has nothing it
+        // could download and trust; the launcher asks for a local image then.
+        guard version != "dev", !releasePublicKey.hasPrefix("REPLACE-") else { throw Failure.notPublished }
+        let verifier = try ImageVerifier(publicKey: releasePublicKey)
+
+        let folder = try directory().appendingPathComponent("download", isDirectory: true)
+        try? FileManager.default.removeItem(at: folder)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+
         let window = ProgressWindow(title: "Setting up btw")
         defer { window.close() }
+
+        // The signed manifest first: if it's no good, there's no point in
+        // downloading the image.
+        window.update("Checking this version of btw…")
+        let manifestFile = try fetch(manifestName, into: folder, window: window)
+        let signatureFile: URL
+        do {
+            signatureFile = try fetch(manifestName + ".sig", into: folder, window: window)
+        } catch Failure.notPublished {
+            throw VerificationError.badSignature
+        }
+        let manifest = try verifier.manifest(
+            from: Data(contentsOf: manifestFile), signature: Data(contentsOf: signatureFile),
+            version: version, file: archiveName)
+
         window.update("Downloading btw…")
-        let download = FactoryDownload(destination: archive) { written, total in
+        let archive = try fetch(archiveName, into: folder, window: window) { written, total in
             DispatchQueue.main.async {
                 let done = ByteCountFormatter.string(fromByteCount: written, countStyle: .file)
                 if total > 0 {
@@ -53,14 +89,27 @@ enum FactoryImage {
                 }
             }
         }
+        window.update("Checking btw…")
+        try window.run { try verifier.check(archive, against: manifest) }
+        return try unpack(archive, to: image, window: window)
+    }
+
+    /// Downloads one of the release's files.
+    private static func fetch(
+        _ file: String, into folder: URL, window: ProgressWindow,
+        report: @escaping (Int64, Int64) -> Void = { _, _ in }
+    ) throws -> URL {
+        let destination = folder.appendingPathComponent(file)
+        let download = FactoryDownload(destination: destination, report: report)
         window.onCancel = { download.cancel() }
-        try window.run { try download.run(releaseURL) }
-        return try unpack(archive, window: window, deleteArchive: true)
+        try window.run { try download.run(releaseURL(file)) }
+        return destination
     }
 
     /// Uses a disk image the person picked: a btw-factory.img as is, or a
     /// btw-factory.tar.gz (from a release or a Build run's artifacts, possibly
-    /// already un-gzipped by Safari) unpacked.
+    /// already un-gzipped by Safari) unpacked. It isn't checked: the person
+    /// vouches for it, and it's kept apart from verified images.
     static func use(_ file: URL) throws -> URL {
         let name = file.lastPathComponent.lowercased()
         if name.hasSuffix(".img") { return file }
@@ -69,12 +118,12 @@ enum FactoryImage {
         }
         let window = ProgressWindow(title: "Setting up btw")
         defer { window.close() }
-        return try unpack(file, window: window, deleteArchive: false)
+        let image = try directory().appendingPathComponent("btw-factory-local.img")
+        return try unpack(file, to: image, window: window)
     }
 
-    private static func unpack(_ archive: URL, window: ProgressWindow, deleteArchive: Bool) throws -> URL {
+    private static func unpack(_ archive: URL, to image: URL, window: ProgressWindow) throws -> URL {
         let directory = try directory()
-        let image = try imageURL()
         // Unpack into a scratch folder first so an interrupted unpack never
         // leaves a half-written image where the next launch would trust it.
         let scratch = directory.appendingPathComponent("unpacking", isDirectory: true)
@@ -101,7 +150,6 @@ enum FactoryImage {
         }
         try? FileManager.default.removeItem(at: image)
         try FileManager.default.moveItem(at: unpacked, to: image)
-        if deleteArchive { try? FileManager.default.removeItem(at: archive) }
         removeOlderImages(keeping: image)
         return image
     }

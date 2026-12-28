@@ -15,6 +15,8 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
+      - name: Test the disk image checks
+        run: make test-app
       - name: Build, sign and package btw.app into btw-macos.dmg
         run: scripts/package.sh
       - name: Check the packaged app
@@ -87,11 +89,17 @@ jobs:
       - name: Publish a release when main has a new version
         env:
           GH_TOKEN: ${{ github.token }}
+          BTW_SIGNING_KEY: ${{ secrets.BTW_SIGNING_KEY }}
         run: |
+          set -euo pipefail
           VERSION=$(grep -A1 CFBundleShortVersionString app/Info.plist | sed -n 's/.*<string>\(.*\)<\/string>.*/\1/p')
           if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "v$VERSION is already released; nothing to publish."
             exit 0
           fi
-          gh release create "v$VERSION" dist/btw-macos.dmg dist/btw-factory.tar.gz dist/btw-x86_64.iso dist/btw-x86_64.iso.sha256 \
+          # The Mac app only boots an image with these two next to it.
+          scripts/sign-image.sh dist/btw-factory.tar.gz
+          unset BTW_SIGNING_KEY
+          gh release create "v$VERSION" dist/btw-macos.dmg dist/btw-factory.tar.gz \
+            dist/btw-factory.json dist/btw-factory.json.sig dist/btw-x86_64.iso dist/btw-x86_64.iso.sha256 \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "btw $VERSION" --generate-notes --latest

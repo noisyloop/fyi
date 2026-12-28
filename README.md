@@ -1,5 +1,8 @@
 <h1 align="center">btw</h1>
 
+> This is **fyi**, where the next version of [btw](https://github.com/noisyloop/btw) is worked on.
+> It has no releases yet: the downloads and install commands below still get btw itself.
+
 <p align="center">
   <a href="https://github.com/noisyloop/btw/releases/latest"><img src="https://img.shields.io/github/v/release/noisyloop/btw?label=release" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/platform-macOS%20(Apple%20silicon)-blue" alt="macOS on Apple silicon">
@@ -514,6 +517,24 @@ CI doesn't run on pushes or pull requests. The GitHub Actions workflow
   numbers (e.g. one Build run, or a Build run plus an ISO run); each has to have
   succeeded on a commit that's on main. Tick "dry run" to only check them.
 
+### Signing disk images
+
+The Mac app only downloads the disk image of its own version, and only unpacks it if it's
+signed by btw's release key and matches the signed size and SHA-256. Both release workflows
+sign it with `scripts/sign-image.sh`, and stop if they can't. An image you build or choose
+yourself isn't checked.
+
+Set the key up once, before the first release (needs OpenSSL 3, not macOS's own `openssl`):
+
+```sh
+openssl genpkey -algorithm ed25519 -out btw-signing-key.pem      # keep this outside the repo
+openssl pkey -in btw-signing-key.pem -pubout -outform DER | tail -c 32 | openssl base64 -A
+```
+
+Put the line the second command prints in `app/Sources/btw/ReleaseKey.swift`, and the whole
+`.pem` file in the Actions secret `BTW_SIGNING_KEY`. Keep an offline copy of the `.pem`: without
+it, apps already out there can't use a new image. `make test-app` tests the checks.
+
 ## Package as an app
 
 ```sh
@@ -552,6 +573,11 @@ away. btw is locked down from the start (pinned signatures, no factory password,
 an always-on firewall, media files checked before they're parsed), and the lab explains
 why each of those exists. It also lists the open edges we know about. To report a bug or
 a vulnerability, open an issue instead.
+
+## License
+
+MIT (see [LICENSE](LICENSE)), except `distro/dkms/virtio-snd`, the sound driver from the Linux
+kernel, which is GPL-2.0-or-later (see its [COPYING](distro/dkms/virtio-snd/COPYING)).
 
 ## Layout
 

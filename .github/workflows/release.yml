@@ -72,6 +72,7 @@ jobs:
         if: ${{ !inputs.dry_run }}
         env:
           GH_TOKEN: ${{ github.token }}
+          BTW_SIGNING_KEY: ${{ secrets.BTW_SIGNING_KEY }}
         run: |
           set -euo pipefail
           VERSION=$(grep -A1 CFBundleShortVersionString app/Info.plist | sed -n 's/.*<string>\(.*\)<\/string>.*/\1/p')
@@ -79,8 +80,12 @@ jobs:
             echo "::error::v$VERSION is already released; bump CFBundleShortVersionString in app/Info.plist first."
             exit 1
           fi
+          # The Mac app only boots an image with these two next to it.
+          scripts/sign-image.sh dist/btw-factory/btw-factory.tar.gz
+          unset BTW_SIGNING_KEY
           { echo "Files, built and tested by:"; echo; cat notes/from.md; } >notes/notes.md
           gh release create "v$VERSION" dist/btw-macos/btw-macos.dmg dist/btw-factory/btw-factory.tar.gz \
+            dist/btw-factory/btw-factory.json dist/btw-factory/btw-factory.json.sig \
             dist/btw-iso/btw-x86_64.iso dist/btw-iso/btw-x86_64.iso.sha256 \
             --repo "$GITHUB_REPOSITORY" --target "$(git rev-parse HEAD)" --title "btw $VERSION" \
             --notes-file notes/notes.md --generate-notes --latest

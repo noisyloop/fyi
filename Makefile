@@ -1,13 +1,17 @@
 BTW := app/.build/release/btw
 CACHE := .cache
 
-.PHONY: build smoke gui image boot-test factory dmg preview clean iso iso-test
+.PHONY: build test-app smoke gui image boot-test factory dmg preview clean iso iso-test
 
 # Builds the launcher and ad-hoc signs it with the virtualization entitlement;
 # without the entitlement, Virtualization.framework refuses to start a VM.
 build:
 	swift build -c release --package-path app
 	codesign --force --sign - --entitlements app/btw.entitlements $(BTW)
+
+# The checks a downloaded disk image must pass (XCTest needs the full Xcode).
+test-app:
+	swift test --package-path app
 
 # Proof #1: boot a Linux kernel headless, console in this terminal (Ctrl-] quits).
 smoke: build

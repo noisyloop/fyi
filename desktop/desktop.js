@@ -341,7 +341,7 @@
           ".bashrc": "# ~/.bashrc\n[[ $- != *i* ]] && return\nalias ls='ls --color=auto'\nPS1='[\\u@\\h \\W]\\$ '\nfastfetch\n",
           "README.txt": "Welcome to fyi.\n\nThe app menu is the fyi button in the panel (or Alt+F1).\nNew terminal: Ctrl+Alt+T. Close a window: its × (or Alt+F4).\nWorkspaces: Ctrl+Alt+1 … Ctrl+Alt+5.\n\nTry `fractal list` in a terminal.\n",
           Documents: {
-            "todo.md": "- [x] floating windows and a panel\n- [x] a lock screen\n- [ ] disk encryption\n",
+            "todo.md": "- [x] floating windows and a panel\n- [x] a lock screen\n- [x] disk encryption\n",
           },
           Pictures: {
             "mandelbox.frac": "formula = mandelbox\n",

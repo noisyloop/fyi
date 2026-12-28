@@ -19,12 +19,14 @@ Linux only for now: an installer for Arch-based systems, and an ISO for PCs.
 - [x] **Classic desktop.** Floating windows, a panel with the open windows, and no logo-key
       shortcuts.
 - [x] **Lock screen.** By hand, when idle and before sleep (`fyi-lock`).
+- [x] **Disk encryption** in the installer, on by default.
+- [x] **Network.** Wi-Fi and cable, with a check that says what is wrong (`fyi-network`).
 
 ## Next
 
 - [ ] **Try the classic desktop on real hardware,** then drop waybar, fuzzel and mako if the
       shell holds up.
-- [ ] **Disk encryption** in the installer.
+- [ ] **Signed updates,** then **Secure Boot.**
 - [ ] **Window buttons.** Sway can't draw minimize, maximize and close on title bars; a
       compositor that can would need its own version of `Sway.qml`.
 - [ ] **Settings** for keyboard layout, displays and sound.

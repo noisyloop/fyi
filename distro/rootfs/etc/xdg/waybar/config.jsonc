@@ -26,7 +26,8 @@
     "format-ethernet": "online",
     "format-wifi": "online",
     "format-disconnected": "offline",
-    "tooltip-format": "{ipaddr}"
+    "tooltip-format": "{ipaddr}",
+    "on-click": "foot --config /usr/share/fyi/config/foot/foot.ini -T Network -e fyi-network"
   },
   "clock": { "format": "{:%a %d %b  %H:%M}" }
 }

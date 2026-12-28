@@ -43,10 +43,10 @@ Singleton {
     Process {
         id: read
         // The first line of /proc/stat, two lines of /proc/meminfo, and the
-        // state of each network interface other than loopback.
+        // whether any network leads out (a default route, wired or Wi-Fi).
         command: ["sh", "-c",
             "head -n1 /proc/stat; grep -E '^(MemTotal|MemAvailable):' /proc/meminfo; " +
-            "for i in /sys/class/net/*; do [ \"${i##*/}\" = lo ] || cat \"$i/operstate\"; done"]
+            "[ -z \"$(ip route show default; ip -6 route show default)\" ] || echo up"]
         running: true
         stdout: StdioCollector {
             onStreamFinished: root.parse(text)

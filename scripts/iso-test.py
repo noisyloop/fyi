@@ -1,15 +1,22 @@
 #!/usr/bin/env python3
 """Tests the fyi PC ISO in QEMU (x86-64, KVM when there is one).
 
-  scripts/iso-test.py <fyi-x86_64.iso> <screenshot dir>
+  scripts/iso-test.py <fyi-x86_64.iso> <screenshot dir> [--plain]
+
+Installs with disk encryption, or without it with --plain.
 
 1. Boots the ISO through BIOS and checks the live desktop comes up.
 2. Boots it through UEFI with a blank disk, chooses a password in the
    desktop's welcome terminal (the live USB has none), then types
-   "sudo fyi-install" there and answers its questions.
+   "sudo fyi-install" there and answers its questions. Before that,
+   iso-test-guest.sh checks the network: the cable, and Wi-Fi between two
+   simulated radios.
 3. Checks what landed on the disk: GRUB for BIOS and UEFI, an fstab, a
-   password for fyi, and none of the live USB's leftovers.
-4. Boots the installed disk, through UEFI and through BIOS.
+   password for fyi, and none of the live USB's leftovers. An encrypted root
+   can't be read from outside, which is checked; the rest is then checked from
+   inside, by iso-test-guest.sh.
+4. Boots the installed disk, through UEFI and through BIOS, unlocks it, and runs
+   iso-test-guest.sh there.
 
 Every step leaves a screenshot (PNG when ImageMagick is there, else PPM).
 Needs qemu-system-x86_64, OVMF, e2fsprogs (debugfs) and mtools (mdir), and
@@ -30,6 +37,15 @@ os.makedirs(SHOTS, exist_ok=True)
 WORK = tempfile.mkdtemp(prefix="fyi-iso-test.")
 DISK = os.path.join(WORK, "disk.img")
 PASSWORD = "fyi-test-pw"
+PASSPHRASE = "fyi test disk"
+ENCRYPT = "--plain" not in sys.argv[3:]
+# iso-test-guest.sh as a disk: bash reads it straight off the device. Padded with
+# newlines, since a disk is a whole number of sectors.
+GUEST = os.path.join(WORK, "guest.img")
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "iso-test-guest.sh"), "rb") as f:
+    script = f.read()
+with open(GUEST, "wb") as f:
+    f.write(script.ljust(1 << 20, b"\n"))
 KVM = os.access("/dev/kvm", os.R_OK | os.W_OK)
 # The desktop starts slower without KVM.
 SLOW = 1 if KVM else 4
@@ -63,6 +79,10 @@ class VM:
             args += ovmf()
         if disk:
             args += ["-drive", f"file={disk},format=raw,if=virtio"]
+        args += ["-drive", f"file={GUEST},format=raw,if=none,id=guest,readonly=on",
+                 "-device", "virtio-blk-pci,drive=guest,serial=fyitest"]
+        self.serial = os.path.join(SHOTS, f"{name}.serial.log")
+        args += ["-serial", f"file:{self.serial}"]
         if cdrom:
             args += ["-cdrom", cdrom]
             if not uefi:
@@ -106,7 +126,7 @@ class VM:
         print(f"   screenshot: {label}", flush=True)
 
     KEYS = {" ": "spc", "\n": "ret", "-": "minus", "/": "slash", ".": "dot", "_": "shift-minus",
-            ":": "shift-semicolon", "=": "equal", "~": "shift-grave_accent", ";": "semicolon"}
+            ":": "shift-semicolon", "=": "equal", "~": "shift-grave_accent", ";": "semicolon", "|": "shift-backslash"}
 
     def type(self, text):
         for ch in text:
@@ -126,6 +146,24 @@ class VM:
                 return False
             time.sleep(1)
         return True
+
+    def guest(self, mode):
+        """Runs iso-test-guest.sh in the terminal that has the keyboard, and
+        counts its results."""
+        self.type(f"sudo cat /dev/disk/by-id/virtio-fyitest | bash -s {mode}\n")
+        self.wait(2)
+        self.type(PASSWORD + "\n")
+        out = ""
+        end = time.time() + 420 * SLOW
+        while time.time() < end and self.proc.poll() is None and "\nDONE" not in out:
+            time.sleep(2)
+            with open(self.serial, errors="replace") as f:
+                out = f.read().replace("\r", "")
+        found = re.findall(r"^CHECK (ok|FAILED) (.*)$", out, re.M)
+        for result, what in found:
+            check(result == "ok", f"{self.name}: {what}")
+        check("\nDONE" in out, f"{self.name}: the checks inside fyi finished")
+        self.shot("checked")
 
     def stop(self):
         if self.proc.poll() is None:
@@ -180,14 +218,25 @@ vm.wait(90); vm.shot("desktop")
 # sudo then asks for it. The installed fyi gets the same one.
 vm.type(PASSWORD + "\n"); vm.wait(3)
 vm.type(PASSWORD + "\n"); vm.wait(6); vm.shot("password-chosen")
-vm.type("sudo fyi-install\n"); vm.wait(4)
+vm.guest("live")
+# sudo may still remember the password from that: forget it, so it asks.
+vm.type("clear; sudo -k; sudo fyi-install\n"); vm.wait(4)
 vm.type(PASSWORD + "\n"); vm.wait(8); vm.shot("disks")
 vm.type("1\n"); vm.wait(3)
-vm.type("Europe/Berlin\n"); vm.wait(2); vm.shot("confirm")
+vm.type("Europe/Berlin\n"); vm.wait(2)
+if ENCRYPT:
+    vm.type("y\n"); vm.wait(1)
+    vm.type(PASSPHRASE + "\n"); vm.wait(1)
+    vm.type(PASSPHRASE + "\n"); vm.wait(2)
+else:
+    vm.type("n\n"); vm.wait(2)
+vm.shot("confirm")
 vm.type("erase\n")
 # Copying: wait for "Restart now?", checking the screen now and then.
 vm.wait(240); vm.shot("installing")
 vm.wait(240); vm.shot("done")
+if ENCRYPT:
+    vm.type("skip\n"); vm.wait(3); vm.shot("recovery-key-skipped")
 vm.type("n\n"); vm.wait(3)
 vm.stop()
 
@@ -195,7 +244,13 @@ vm.stop()
 print("-- the installed disk", flush=True)
 parts = partitions(DISK)
 check(len(parts) == 3, "three partitions (BIOS boot, EFI, root)")
-if len(parts) == 3:
+if len(parts) == 3 and ENCRYPT:
+    with open(DISK, "rb") as f:
+        f.seek(parts[2]["start"] * 512)
+        head = f.read(4096)
+    check(head[:8] == b"LUKS\xba\xbe\x00\x02", "the root is encrypted (LUKS2)")
+    check(b"fyi-root" not in head, "nothing of it shows from outside")
+elif len(parts) == 3:
     root = (parts[2]["start"], parts[2]["size"])
     def has(path):
         out = debugfs(DISK, root, f"stat {path}")
@@ -222,6 +277,7 @@ if len(parts) == 3:
     check(has("/etc/systemd/system/multi-user.target.wants/fyi-pacman-init.service"), "pacman keys made on first start")
     check(not has("/etc/pacman.d/gnupg/trustdb.gpg"), "no pacman keys shipped")
     check(has("/usr/bin/git") and has("/usr/local/lib/fyi/whole-os"), "fyi-update can update everything")
+if len(parts) == 3:
     esp = parts[1]
     esp_img = os.path.join(WORK, "esp.img")
     subprocess.run(["dd", f"if={DISK}", f"of={esp_img}", "bs=512", f"skip={esp['start']}",
@@ -235,9 +291,13 @@ if len(parts) == 3:
 for mode, uefi in [("installed-uefi", True), ("installed-bios", False)]:
     print(f"-- {mode}", flush=True)
     vm = VM(mode, uefi=uefi, disk=DISK)
+    if ENCRYPT:
+        vm.wait(30); vm.shot("passphrase")
+        vm.type(PASSPHRASE + "\n")
     vm.wait(45); vm.shot("login")
     vm.type("fyi\n"); vm.wait(2); vm.type(PASSWORD + "\n")
     vm.wait(45); vm.shot("desktop")
+    vm.guest("encrypted" if ENCRYPT else "plain")
     vm.stop()
 
 shutil.rmtree(WORK, ignore_errors=True)

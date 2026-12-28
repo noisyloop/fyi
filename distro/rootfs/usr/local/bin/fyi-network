@@ -1,0 +1,162 @@
+#!/bin/sh
+# Network, in the app menu: connects to Wi-Fi, and says what's wrong when the
+# Wi-Fi or the cable doesn't work.
+#
+#   fyi-network          the menu
+#   fyi-network check    test each step, from the hardware to the internet
+#   fyi-network steady   for Wi-Fi that drops or won't connect: power saving and
+#                        random addresses off ("fyi-network steady off" undoes it)
+#   fyi-network report   save the details to ~/fyi-network.txt, to ask for help
+set -u
+steady=/etc/NetworkManager/conf.d/90-fyi-steady.conf
+export LC_ALL=C # nmcli's words are compared below
+
+say() { printf '  %s\n' "$@"; }
+
+# "<device> <state>" for each device of a type: wifi or ethernet. nmcli puts a
+# backslash before a colon inside a name, which interface names don't have.
+devices() {
+    nmcli -t -f DEVICE,TYPE,STATE device 2>/dev/null | awk -F: -v t="$1" '$2 == t { print $1, $3 }'
+}
+
+# NetworkManager running, and nothing switched off.
+ready() {
+    if ! command -v nmcli >/dev/null; then
+        say "This system doesn't use NetworkManager, so its own network settings apply."
+        return 1
+    fi
+    if [ "$(nmcli -t -f RUNNING general 2>/dev/null)" != running ]; then
+        say "NetworkManager isn't running. Starting it:"
+        sudo systemctl enable --now NetworkManager || return 1
+        sleep 3
+    fi
+    nmcli networking on 2>/dev/null
+    nmcli radio wifi on 2>/dev/null
+    return 0
+}
+
+check() {
+    ready || return 1
+    wired=$(devices ethernet)
+    wifi=$(devices wifi)
+
+    if [ -z "$wired$wifi" ]; then
+        say "No network hardware works here: Linux found none, or has no driver for it."
+        say "A USB network adapter, or a phone's USB tethering, gets you online meanwhile."
+        problems
+        return 1
+    fi
+    echo "$wired" | while read -r dev state; do
+        case $state in
+        "") ;;
+        connected*) say "Cable ($dev): connected" ;;
+        unavailable) say "Cable ($dev): nothing plugged in, or the other end is off" ;;
+        unmanaged) say "Cable ($dev): NetworkManager was told to leave it alone" ;;
+        connecting*) say "Cable ($dev): still connecting" ;;
+        *) say "Cable ($dev): plugged in, connecting it..."
+            nmcli -w 30 device connect "$dev" >/dev/null 2>&1 && say "Cable ($dev): connected" ||
+                say "Cable ($dev): got no address. Check the router, or try another cable." ;;
+        esac
+    done
+    if [ -z "$wifi" ]; then
+        say "Wi-Fi: no working adapter found"
+        problems
+    elif [ "$(nmcli -t -f WIFI-HW radio 2>/dev/null)" = disabled ]; then
+        say "Wi-Fi: switched off by a switch or key on this PC, often one with an antenna"
+    else
+        echo "$wifi" | while read -r dev state; do
+            case $state in
+            connected*) say "Wi-Fi ($dev): connected" ;;
+            connecting*) say "Wi-Fi ($dev): still connecting" ;;
+            unavailable) say "Wi-Fi ($dev): not ready. If it stays so, restart the PC." ;;
+            unmanaged) say "Wi-Fi ($dev): NetworkManager was told to leave it alone" ;;
+            *) say "Wi-Fi ($dev): not connected to a network" ;;
+            esac
+        done
+    fi
+
+    if [ -z "$(ip route show default; ip -6 route show default)" ]; then
+        say "Internet: not connected to a network that leads there"
+        return 1
+    fi
+    case $(nmcli networking connectivity check 2>/dev/null) in
+    full) say "Internet: works" ;;
+    portal) say "Internet: this network wants you to sign in first. Open http://ping.archlinux.org"
+        say "in the browser and its page comes up."
+        return 1 ;;
+    *)
+        if resolvectl query archlinux.org >/dev/null 2>&1; then
+            say "Internet: names are found, but the internet doesn't answer. Try again in a moment."
+        else
+            say "Internet: connected to the network, but names can't be looked up (DNS)."
+            say "Restarting the router helps most often."
+        fi
+        return 1 ;;
+    esac
+}
+
+# What the kernel said about missing firmware, the usual reason for no Wi-Fi.
+problems() {
+    log=$(journalctl -k -b --no-pager -o cat 2>/dev/null |
+        grep -iE 'firmware' | grep -iE 'fail|error|missing|not found|-2' | tail -n 4)
+    [ -n "$log" ] && { say "The system log says:"; echo "$log" | cut -c1-160 | sed 's/^/    /'; }
+    return 0
+}
+
+steady() {
+    if [ "${1:-}" = off ]; then
+        sudo rm -f "$steady"
+    else
+        say "Wi-Fi then uses a little more battery."
+        printf '%s\n' '# Made by fyi-network steady; "fyi-network steady off" removes it.' \
+            '[connection]' 'wifi.powersave=2' '' '[device]' 'wifi.scan-rand-mac-address=no' |
+            sudo tee "$steady" >/dev/null
+    fi && sudo systemctl restart NetworkManager && say "Done. Wi-Fi comes back in a few seconds."
+}
+
+report() {
+    out="$HOME/fyi-network.txt"
+    (
+        umask 077
+        {
+            uname -r
+            echo "== devices"; nmcli device; nmcli radio
+            echo "== hardware"; lspci -nnk 2>/dev/null | grep -iA3 -E 'network|ethernet'; lsusb 2>/dev/null
+            echo "== addresses"; ip address; ip route
+            echo "== DNS"; resolvectl status --no-pager
+            echo "== kernel"; journalctl -k -b --no-pager | grep -iE 'firmware|wlan|wlp|wifi|802\.11|enp|eth[0-9]' | tail -n 150
+            echo "== NetworkManager"; journalctl -b -u NetworkManager -u wpa_supplicant --no-pager | tail -n 250
+        } >"$out" 2>&1
+    )
+    say "Saved to $out." "It has your network names and hardware addresses, but no passwords:" \
+        "read it before you post it anywhere."
+}
+
+menu() {
+    while :; do
+        printf '\n  Network\n\n'
+        check
+        printf '\n  1) Choose a Wi-Fi network\n  2) Check again\n  3) Wi-Fi drops or won'"'"'t connect: make it steadier\n  4) Save a report\n  Enter) Close\n\n  > '
+        read -r choice || exit 0
+        case $choice in
+        1)
+            nmcli device wifi rescan 2>/dev/null
+            say "Looking for networks..."
+            sleep 3
+            env -u LC_ALL nmtui connect
+            ;;
+        2) ;;
+        3) steady ;;
+        4) report ;;
+        "" | q) exit 0 ;;
+        esac
+    done
+}
+
+case "${1:-}" in
+"") menu ;;
+check) check ;;
+steady) steady "${2:-}" ;;
+report) report ;;
+*) echo "usage: fyi-network [check | steady [off] | report]" >&2; exit 2 ;;
+esac

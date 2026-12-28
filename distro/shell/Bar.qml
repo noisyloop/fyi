@@ -179,6 +179,11 @@ PanelWindow {
             text: Stats.online ? "online" : "offline"
             leftPadding: 8
             rightPadding: 8
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: Sway.dispatch("exec foot --config /usr/share/fyi/config/foot/foot.ini -T Network -e fyi-network")
+            }
         }
         Label {
             id: clock

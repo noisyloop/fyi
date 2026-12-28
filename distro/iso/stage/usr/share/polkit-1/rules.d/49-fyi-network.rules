@@ -1,0 +1,14 @@
+// Whoever is sitting at this PC (and may use sudo) can choose its network
+// without being asked for a password. fyi has nothing that could ask, so
+// without this, saving a Wi-Fi network just fails with "not authorized".
+polkit.addRule(function (action, subject) {
+    var allowed = [
+        "org.freedesktop.NetworkManager.enable-disable-network",
+        "org.freedesktop.NetworkManager.enable-disable-wifi",
+        "org.freedesktop.NetworkManager.network-control",
+        "org.freedesktop.NetworkManager.settings.modify.system",
+        "org.freedesktop.NetworkManager.wifi.scan"
+    ];
+    if (allowed.indexOf(action.id) >= 0 && subject.local && subject.active && subject.isInGroup("wheel"))
+        return polkit.Result.YES;
+});

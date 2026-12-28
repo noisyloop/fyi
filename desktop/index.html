@@ -3,35 +3,29 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>btw desktop</title>
-    <meta name="description" content="A preview of the btw desktop: tiled windows, an app menu and a terminal over a live fractal wallpaper." />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Syne:wght@700&display=swap"
-    />
+    <title>fyi desktop</title>
+    <meta name="description" content="A preview of the fyi desktop: floating windows, a panel, an app menu and a terminal over a live fractal wallpaper." />
     <link rel="stylesheet" href="theme.css" />
     <link rel="stylesheet" href="desktop.css" />
   </head>
   <body>
     <canvas id="wallpaper" aria-hidden="true"></canvas>
 
-    <header class="bar">
+    <footer class="bar">
       <div class="bar-left">
-        <button class="menu-button" id="menu-button" aria-haspopup="dialog" aria-expanded="false" title="Apps (Super+Space)">
-          <span id="menu-logo"></span>btw
+        <button class="menu-button" id="menu-button" aria-haspopup="dialog" aria-expanded="false" title="Apps (Alt+F1)">
+          <span id="menu-logo"></span>fyi
         </button>
-        <nav class="workspaces" id="workspaces" aria-label="Workspaces"></nav>
       </div>
-      <div class="bar-title" id="bar-title"></div>
+      <div class="tasks" id="tasks" role="group" aria-label="Open windows"></div>
       <div class="bar-right">
+        <nav class="workspaces" id="workspaces" aria-label="Workspaces"></nav>
         <span class="bar-module hide-narrow" id="bar-cpu" title="CPU"></span>
         <span class="bar-module hide-narrow" id="bar-mem" title="Memory"></span>
         <span class="bar-module hide-narrow" id="bar-net" title="Network"></span>
         <span class="bar-module clock" id="bar-clock"></span>
       </div>
-    </header>
+    </footer>
 
     <main id="tiles" aria-label="Windows"></main>
 
@@ -57,8 +51,8 @@
           <span><b>↑↓</b> choose</span>
           <span><b>Enter</b> open</span>
           <span><b>Esc</b> close</span>
-          <span><b>Super+Enter</b> terminal</span>
-          <span><b>Super+W</b> close window</span>
+          <span><b>Ctrl+Alt+T</b> terminal</span>
+          <span><b>Alt+F4</b> close window</span>
         </div>
       </div>
     </div>

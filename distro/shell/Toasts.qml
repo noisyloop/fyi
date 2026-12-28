@@ -1,4 +1,4 @@
-// Notification cards in the top-right corner, under the bar, styled like the
+// Notification cards in the bottom-right corner, above the panel, styled like the
 // mako config they replace. Hovering a card pauses its timer; clicking it runs
 // the app's default action; × closes it.
 import QtQuick
@@ -12,23 +12,27 @@ PanelWindow {
 
     visible: Notifications.popups.length > 0
     anchors {
-        top: true
+        bottom: true
         right: true
     }
     margins {
-        top: 10
+        bottom: 10
         right: 10
     }
-    // Sit below the bar without pushing windows aside.
+    // Sit above the panel without pushing windows aside.
     exclusionMode: ExclusionMode.Normal
     exclusiveZone: 0
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.namespace: "btw-notifications"
+    WlrLayershell.namespace: "fyi-notifications"
     color: "transparent"
     implicitWidth: 380
     implicitHeight: Math.max(1, stack.implicitHeight)
 
     component Label: Text {
+        // Plain text always: names and titles come from other programs (a web
+        // page sets its window's title), and markup could load pictures from
+        // the internet.
+        textFormat: Text.PlainText
         color: Theme.foreground
         font.family: Theme.sans
         font.pixelSize: 13
@@ -48,13 +52,7 @@ PanelWindow {
                 readonly property var n: modelData
                 readonly property bool critical: n.urgency === NotificationUrgency.Critical
                 readonly property string icon: {
-                    if (n.image)
-                        return n.image;
-                    if (!n.appIcon)
-                        return "";
-                    if (n.appIcon.startsWith("/") || n.appIcon.indexOf("://") > 0)
-                        return n.appIcon.startsWith("/") ? "file://" + n.appIcon : n.appIcon;
-                    return Quickshell.iconPath(n.appIcon, true);
+                    return Notifications.picture(n.image) || Notifications.picture(n.appIcon);
                 }
 
                 Layout.fillWidth: true
@@ -106,7 +104,7 @@ PanelWindow {
                             Layout.fillWidth: true
                             Label {
                                 Layout.fillWidth: true
-                                text: card.n.appName || "btw"
+                                text: card.n.appName || "fyi"
                                 color: card.critical ? Theme.amber : Theme.muted
                                 font.family: Theme.font
                                 font.pixelSize: 11
@@ -138,7 +136,6 @@ PanelWindow {
                             Layout.fillWidth: true
                             visible: text !== ""
                             text: card.n.body
-                            textFormat: Text.StyledText
                             color: Qt.rgba(0.906, 0.937, 0.914, 0.85)
                             maximumLineCount: 4
                             elide: Text.ElideRight

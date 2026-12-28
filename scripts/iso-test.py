@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Tests the btw PC ISO in QEMU (x86-64, KVM when there is one).
+"""Tests the fyi PC ISO in QEMU (x86-64, KVM when there is one).
 
-  scripts/iso-test.py <btw-x86_64.iso> <screenshot dir>
+  scripts/iso-test.py <fyi-x86_64.iso> <screenshot dir>
 
 1. Boots the ISO through BIOS and checks the live desktop comes up.
 2. Boots it through UEFI with a blank disk, chooses a password in the
    desktop's welcome terminal (the live USB has none), then types
-   "sudo btw-install" there and answers its questions.
+   "sudo fyi-install" there and answers its questions.
 3. Checks what landed on the disk: GRUB for BIOS and UEFI, an fstab, a
-   password for btw, and none of the live USB's leftovers.
+   password for fyi, and none of the live USB's leftovers.
 4. Boots the installed disk, through UEFI and through BIOS.
 
 Every step leaves a screenshot (PNG when ImageMagick is there, else PPM).
@@ -27,9 +27,9 @@ import time
 
 ISO, SHOTS = sys.argv[1], sys.argv[2]
 os.makedirs(SHOTS, exist_ok=True)
-WORK = tempfile.mkdtemp(prefix="btw-iso-test.")
+WORK = tempfile.mkdtemp(prefix="fyi-iso-test.")
 DISK = os.path.join(WORK, "disk.img")
-PASSWORD = "btw-test-pw"
+PASSWORD = "fyi-test-pw"
 KVM = os.access("/dev/kvm", os.R_OK | os.W_OK)
 # The desktop starts slower without KVM.
 SLOW = 1 if KVM else 4
@@ -177,10 +177,10 @@ subprocess.run(["truncate", "-s", "12G", DISK], check=True)
 vm = VM("install", uefi=True, cdrom=ISO, disk=DISK)
 vm.wait(90); vm.shot("desktop")
 # The live USB has no password: the welcome terminal asks for one first, and
-# sudo then asks for it. The installed btw gets the same one.
+# sudo then asks for it. The installed fyi gets the same one.
 vm.type(PASSWORD + "\n"); vm.wait(3)
 vm.type(PASSWORD + "\n"); vm.wait(6); vm.shot("password-chosen")
-vm.type("sudo btw-install\n"); vm.wait(4)
+vm.type("sudo fyi-install\n"); vm.wait(4)
 vm.type(PASSWORD + "\n"); vm.wait(8); vm.shot("disks")
 vm.type("1\n"); vm.wait(3)
 vm.type("Europe/Berlin\n"); vm.wait(2); vm.shot("confirm")
@@ -203,24 +203,24 @@ if len(parts) == 3:
     def cat(path):
         return debugfs(DISK, root, f"cat {path}")
     check("UUID=" in cat("/etc/fstab"), "fstab mounts by UUID")
-    check(re.search(r"^btw:\$", cat("/etc/shadow"), re.M) is not None, "btw has a password")
+    check(re.search(r"^fyi:\$", cat("/etc/shadow"), re.M) is not None, "fyi has a password")
     check("Europe/Berlin" in debugfs(DISK, root, "stat /etc/localtime"), "time zone set")
-    check(not has("/etc/sudoers.d/zz-btw-live"), "no live sudo-without-password")
-    check(not has("/var/lib/btw/choose-password"), "no first-password prompt left")
+    check(not has("/etc/sudoers.d/zz-fyi-live"), "no live sudo-without-password")
+    check(not has("/var/lib/fyi/choose-password"), "no first-password prompt left")
     sudoers = "".join(cat(f"/etc/sudoers.d/{f}") for f in ("wheel",))
     nopasswd = [l for l in sudoers.splitlines() if "NOPASSWD" in l and not l.lstrip().startswith("#")]
-    check(nopasswd == ['btw ALL=(root) NOPASSWD: /usr/local/lib/btw/set-password ""'],
+    check(nopasswd == ['fyi ALL=(root) NOPASSWD: /usr/local/lib/fyi/set-password ""'],
           "sudo asks for the password (only set-password is allowed without)")
     check(not has("/etc/systemd/system/getty@tty1.service.d/autologin.conf"), "no automatic login")
-    check(not has("/usr/local/bin/btw-install"), "installer not left behind")
-    check(has("/usr/local/bin/btw-session") and has("/usr/share/btw/shell/shell.qml"), "btw's files are there")
+    check(not has("/usr/local/bin/fyi-install"), "installer not left behind")
+    check(has("/usr/local/bin/fyi-session") and has("/usr/share/fyi/shell/shell.qml"), "fyi's files are there")
     check(not has("/etc/mkinitcpio.conf.d/archiso.conf"), "normal initramfs config")
     # pacman works: a server to download from, and signing keys made on first
     # start (never shipped: every PC's would be the same).
     check(re.search(r"^Server\s*=", cat("/etc/pacman.d/mirrorlist"), re.M) is not None, "pacman has a mirror")
-    check(has("/etc/systemd/system/multi-user.target.wants/btw-pacman-init.service"), "pacman keys made on first start")
+    check(has("/etc/systemd/system/multi-user.target.wants/fyi-pacman-init.service"), "pacman keys made on first start")
     check(not has("/etc/pacman.d/gnupg/trustdb.gpg"), "no pacman keys shipped")
-    check(has("/usr/bin/git") and has("/usr/local/lib/btw/whole-os"), "btw-update can update everything")
+    check(has("/usr/bin/git") and has("/usr/local/lib/fyi/whole-os"), "fyi-update can update everything")
     esp = parts[1]
     esp_img = os.path.join(WORK, "esp.img")
     subprocess.run(["dd", f"if={DISK}", f"of={esp_img}", "bs=512", f"skip={esp['start']}",
@@ -235,7 +235,7 @@ for mode, uefi in [("installed-uefi", True), ("installed-bios", False)]:
     print(f"-- {mode}", flush=True)
     vm = VM(mode, uefi=uefi, disk=DISK)
     vm.wait(45); vm.shot("login")
-    vm.type("btw\n"); vm.wait(2); vm.type(PASSWORD + "\n")
+    vm.type("fyi\n"); vm.wait(2); vm.type(PASSWORD + "\n")
     vm.wait(45); vm.shot("desktop")
     vm.stop()
 

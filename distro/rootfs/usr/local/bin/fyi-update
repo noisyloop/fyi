@@ -1,0 +1,172 @@
+#!/usr/bin/env bash
+# Updates fyi. Run it in a terminal.
+#
+#   fyi-update              update everything (see below), with fyi from main
+#   fyi-update <branch>     the same, with fyi from a branch, e.g. to try a pull
+#                           request before it's merged (fyi-update alone goes back)
+#   fyi-update --fyi-only   only fyi's own files, not the system's packages
+#
+# Where fyi is the whole system (a PC installed from the ISO), it updates every
+# package first, the careful Arch way:
+#   1. makes sure pacman can work: its signing keys and a download server
+#   2. shows Arch's news since your last update, which says when an update
+#      needs you to do something by hand, and asks before going on
+#   3. updates the keyring first, then everything together (pacman -Syu; never
+#      some packages without the rest, which is what breaks Arch)
+#   4. then fyi's own files: fetched into ~/.local/share/fyi/src and installed
+#      by its install.sh
+#   5. lists config files that packages left as .pacnew, and offers a restart
+#      if the kernel changed
+# Where fyi sits next to another desktop (install.sh on Arch, CachyOS, ...),
+# it only does step 4: the rest of the system is updated the way it always is.
+set -euo pipefail
+{ # bash reads up to the closing brace before it runs anything, so a download
+  # that's cut short runs nothing.
+repo="${FYI_REPO:-https://github.com/noisyloop/fyi.git}"
+src="${XDG_DATA_HOME:-$HOME/.local/share}/fyi/src"
+state="${XDG_STATE_HOME:-$HOME/.local/state}/fyi"
+stamp="$state/last-update"
+mirror_x86='https://geo.mirror.pkgbuild.com/$repo/os/$arch'
+
+step() { printf '\n\033[1;32m==> %s\033[0m\n' "$*"; }
+note() { printf '    %s\n' "$*"; }
+pause=no
+finish() { if [[ $pause == yes ]]; then read -rp $'\n  Press Enter to close. ' _ || true; fi; }
+die() {
+    printf '\n\033[1;31mfyi-update: %s\033[0m\n' "$*" >&2
+    finish
+    exit 1
+}
+trap 'die "stopped with an error (line $LINENO). Run fyi-update again to finish."' ERR
+
+branch=main
+fyi_only=no
+for arg in "$@"; do
+    case $arg in
+    --fyi-only) fyi_only=yes ;;
+    --pause) pause=yes ;; # keep a terminal window open at the end
+    -h | --help)
+        sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'
+        exit 0
+        ;;
+    -*) die "unknown option $arg (try --help)" ;;
+    *) branch=$arg ;;
+    esac
+done
+
+[[ $EUID -ne 0 ]] || die "run this as your normal user; it asks for sudo when it needs it."
+command -v pacman >/dev/null || die "this needs an Arch-based system with pacman."
+[[ ! -d /run/archiso ]] || die "this is the live USB: whatever it updates is gone when it restarts." \
+    "Install fyi (app menu) first, then update the installed fyi."
+
+# fyi is the whole system on a PC installed from the ISO, which has fyi's rootfs.
+whole_os=no
+[[ -f /usr/local/lib/fyi/whole-os ]] && whole_os=yes
+[[ $fyi_only == yes ]] && whole_os=no
+
+curl -fsI -m 15 https://github.com >/dev/null 2>&1 ||
+    die "no internet. Connect first (Wi-Fi in the app menu), then run fyi-update again."
+
+# --- the system's packages ----------------------------------------------------------
+if [[ $whole_os == yes ]]; then
+    # shellcheck disable=SC1091
+    distro_id=$(. /etc/os-release && echo "${ID:-}")
+    step "Updating this PC's packages"
+    sudo -v || die "sudo needs your password to update packages."
+
+    # 1. pacman's signing keys: made on the PC itself, never shipped in the ISO
+    #    (everyone's would be the same). The ISO makes them on first start
+    #    (fyi-pacman-init.service).
+    #    Populating again is harmless, and repairs keys that were half set up.
+    if ! sudo test -s /etc/pacman.d/gnupg/trustdb.gpg; then
+        note "setting up pacman's signing keys (once)"
+        sudo pacman-key --init >/dev/null
+    fi
+    sudo pacman-key --populate >/dev/null 2>&1
+    # ...and somewhere to download from: Arch's own mirror list comes with every
+    # server commented out. Arch's worldwide mirror, if there's none. Edit
+    # /etc/pacman.d/mirrorlist to pick others.
+    if ! grep -Eq '^\s*Server\s*=' /etc/pacman.d/mirrorlist 2>/dev/null; then
+        [[ $distro_id == arch ]] || die "/etc/pacman.d/mirrorlist has no server. Add one, then run this again."
+        note "adding a download server to /etc/pacman.d/mirrorlist"
+        printf '# Added by fyi-update: the Arch Linux worldwide mirror. Add or pick others here.\nServer = %s\n' \
+            "$mirror_x86" | sudo tee /etc/pacman.d/mirrorlist >/dev/null
+    fi
+
+    # 2. Arch's news since the last update.
+    if [[ $distro_id == arch ]]; then
+        since=$(cat "$stamp" 2>/dev/null || echo $(($(date +%s) - 30 * 86400)))
+        news=$(curl -fsSL -m 15 https://archlinux.org/feeds/news/ 2>/dev/null |
+            tr '\n\r\t' '   ' | tr -d '\000-\037\177' | # no control characters reach the terminal
+            awk 'BEGIN { RS = "<item>" } NR > 1 {
+                t = $0; sub(/.*<title>/, "", t); sub(/<\/title>.*/, "", t)
+                d = $0; sub(/.*<pubDate>/, "", d); sub(/<\/pubDate>.*/, "", d)
+                l = $0; sub(/.*<link>/, "", l); sub(/<\/link>.*/, "", l)
+                print d "\t" t "\t" l
+            }' | sed -e 's/&amp;/\&/g' -e 's/&lt;/</g' -e 's/&gt;/>/g' -e 's/&quot;/"/g' -e "s/&#39;/'/g") || news=
+        fresh=()
+        while IFS=$'\t' read -r d t l; do
+            [[ -n $t ]] || continue
+            when=$(date -d "$d" +%s 2>/dev/null) || continue
+            ((when > since)) && fresh+=("$(date -d "@$when" +%Y-%m-%d)  $t"$'\n'"              $l")
+        done <<<"$news"
+        if ((${#fresh[@]})); then
+            note "Arch's news since your last update. It says when an update needs you to do"
+            note "something by hand; open the links to read it."
+            echo
+            printf '      %s\n' "${fresh[@]}"
+            read -rp $'\n    Update now? [Y/n] ' ok || ok=n
+            [[ $ok == [nN]* ]] && { note "Nothing was updated."; finish; exit 0; }
+        fi
+    fi
+
+    # 3. The keyring first, so packages signed by new keys are trusted; then
+    #    everything together. pacman lists what changes and asks before it does.
+    sudo pacman -Sy --needed --noconfirm archlinux-keyring
+    sudo pacman -Su || die "the packages weren't updated. Run fyi-update again to finish (don't install other" \
+        "packages first: on Arch, everything updates together)."
+    command -v git >/dev/null || sudo pacman -S --needed --noconfirm git
+fi
+
+# --- fyi ----------------------------------------------------------------------------
+command -v git >/dev/null || die "git is missing (sudo pacman -S git)."
+step "Updating fyi ($branch)"
+if [[ -d $src/.git ]]; then
+    git -C "$src" fetch -q --depth 1 origin "$branch"
+    git -C "$src" reset -q --hard FETCH_HEAD
+else
+    mkdir -p "$(dirname "$src")"
+    git clone -q --depth 1 --branch "$branch" "$repo" "$src"
+fi
+note "version: $(git -C "$src" log -1 --format='%h %s')"
+# The whole-system fyi already has its apps, built into the system.
+opts=()
+[[ $whole_os == yes ]] && opts+=(--no-apps)
+bash "$src/install.sh" "${opts[@]}"
+
+mkdir -p "$state"
+date +%s >"$stamp"
+
+# --- afterwards ---------------------------------------------------------------------
+if [[ $whole_os == yes ]]; then
+    mapfile -t pacnew < <(find /etc -name '*.pacnew' 2>/dev/null | sort)
+    if ((${#pacnew[@]})); then
+        step "New config files from packages"
+        note "These packages came with new versions of config files you have, and kept"
+        note "yours. Compare them when you like (sudo pacdiff, from pacman-contrib):"
+        printf '      %s\n' "${pacnew[@]}"
+    fi
+    step "fyi is up to date"
+    # The running kernel's modules go when its package is updated.
+    if [[ ! -d /usr/lib/modules/$(uname -r) ]]; then
+        note "The kernel was updated: restart to start using it."
+        read -rp $'\n    Restart now? [y/N] ' r || r=n
+        [[ $r == [yY]* ]] && systemctl reboot
+    fi
+else
+    step "fyi is up to date"
+    note "Update the rest of your system the way you usually do (e.g. sudo pacman -Syu)."
+fi
+finish
+exit 0
+}

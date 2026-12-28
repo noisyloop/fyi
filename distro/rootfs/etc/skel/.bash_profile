@@ -2,7 +2,7 @@
 [[ -f ~/.bashrc ]] && . ~/.bashrc
 
 # On the screen (tty1), start the desktop when a display is present.
-# The serial console (hvc0) and SSH stay plain shells.
+# Other consoles and SSH stay plain shells.
 if [[ -z $WAYLAND_DISPLAY && $(tty) == /dev/tty1 ]]; then
     # On a PC booted through UEFI, the firmware's display (simpledrm, card0)
     # goes away when the real graphics driver takes over, so for a moment
@@ -12,5 +12,13 @@ if [[ -z $WAYLAND_DISPLAY && $(tty) == /dev/tty1 ]]; then
         compgen -G '/dev/dri/card*' >/dev/null && break
         sleep 1
     done
-    compgen -G '/dev/dri/card*' >/dev/null && btw-session
+    if compgen -G '/dev/dri/card*' >/dev/null; then
+        started=$SECONDS
+        # Leaving the desktop logs out, so it never leaves an open shell
+        # behind. Only a desktop that couldn't start does, to find out why.
+        if fyi-session || ((SECONDS - started >= 10)); then
+            exit
+        fi
+        unset started
+    fi
 fi

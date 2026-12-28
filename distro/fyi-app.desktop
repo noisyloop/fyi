@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=fyi
+GenericName=Desktop
+Comment=Open the fyi desktop in a window
+Exec=/usr/local/bin/fyi-session
+Icon=fyi
+Categories=System;
+Keywords=sway;desktop;fyi;
+# Not inside fyi itself.
+NotShowIn=sway;

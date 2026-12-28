@@ -1,34 +1,29 @@
-# Packages pacstrapped into the btw factory disk, one per line.
+# fyi's packages, one per line. The ISO also gets iso/packages.txt.
 base
-archlinuxarm-keyring
-linux-aarch64
-# The virtio sound driver, which linux-aarch64 doesn't build (dkms/virtio-snd):
-# DKMS builds it at image build time and again after every kernel update.
-linux-aarch64-headers
-dkms
 mkinitcpio
 sudo
-# ssh and scp; sshd is off (see build.sh and rootfs/etc/ssh/sshd_config.d).
+# ssh and scp; sshd is off (see rootfs/etc/ssh/sshd_config.d).
 openssh
-# The firewall: rootfs/etc/nftables.conf.
+# The firewall: iso/stage/etc/nftables.conf.
 nftables
 less
 vim
 
-# Desktop. The VM has no GPU acceleration, so the session is Sway (wlroots can
-# render on the CPU with pixman); Hyprland needs GLES and comes later.
+# Desktop. Sway draws with the GPU, or on the CPU (pixman) without one.
 sway
 swaybg
 waybar
 foot
 fuzzel
 mako
-# Runs the btw shell (distro/shell): bar, app menu and notifications.
+# Runs the fyi shell (distro/shell): bar, app menu and notifications.
 quickshell
 libnotify
+# fyi-window (Alt+Tab) reads Sway's window list with it.
+jq
 # Lets the logged-in user restart and shut down from the app menu.
 polkit
-# Sound, and what Soundgineer (built from distro/apps.txt) runs on.
+# Sound.
 pipewire
 wireplumber
 pipewire-pulse

@@ -1,10 +1,3 @@
-.build/
-.cache/
-.swiftpm/
-*.xcodeproj/
-xcuserdata/
-.DS_Store
-dist/
 out/
 __pycache__/
 iso-test/

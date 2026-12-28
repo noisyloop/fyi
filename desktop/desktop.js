@@ -1,7 +1,6 @@
-// The btw desktop preview: an Omarchy-style session in the browser.
-// The bar stands in for waybar, the app menu for walker, the tiling for
-// Hyprland and the terminal for Alacritty, so the real desktop and this
-// preview can share one theme (see theme.css and distro/themes/fractal/).
+// The fyi desktop preview: a classic floating-window session in the
+// browser, with the panel, app menu and shortcuts of the real one (Sway and
+// the fyi shell). They share one palette (see theme.css and distro/shell/).
 (function () {
   "use strict";
 
@@ -71,10 +70,10 @@
     return `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICON_PATHS[name] || ""}</svg>`;
   }
 
-  // The btw mark: a Sierpinski triangle, mint at the top fading to amber.
+  // The fyi mark: a Sierpinski triangle, mint at the top fading to amber.
   let logoCount = 0;
   function logo(depth = 4) {
-    const id = `btw-grad-${++logoCount}`;
+    const id = `fyi-grad-${++logoCount}`;
     const tris = [];
     (function split(x, y, size, d) {
       if (d === 0) {
@@ -120,14 +119,15 @@
     return minutes < 1 ? "less than a minute" : minutes === 1 ? "1 min" : `${minutes} mins`;
   }
 
-  // ---------- window manager (Hyprland-style master/stack tiling) ----------
+  // ---------- window manager (floating windows) ----------
 
   const tiles = $("tiles");
   const windows = {};
-  const order = {}; // workspace -> [window ids], master first
+  const order = {}; // workspace -> [window ids], oldest first
   let currentWs = 1;
   let focusedId = null;
   let nextId = 1;
+  let topZ = 0;
   for (let i = 1; i <= WORKSPACES; i++) order[i] = [];
 
   function createWindow(appId, title) {
@@ -137,12 +137,13 @@
     const node = el(
       "section",
       { class: "win", "data-app": appId, "aria-label": title },
-      el("header", { class: "win-title", html: icon(APPS_BY_ID[appId].icon) }, name, el("button", { class: "win-close", "aria-label": `Close ${title}`, title: "Close (Super+W)", onclick: () => closeWindow(id) }, "×")),
+      el("header", { class: "win-title", html: icon(APPS_BY_ID[appId].icon) }, name, el("button", { class: "win-close", "aria-label": `Minimize ${title}`, title: "Minimize (Alt+F9)", onclick: () => minimizeWindow(id) }, "–"), el("button", { class: "win-close", "aria-label": `Maximize ${title}`, title: "Maximize (Alt+F10)", onclick: () => toggleMaximized(id) }, "□"), el("button", { class: "win-close", "aria-label": `Close ${title}`, title: "Close (Alt+F4)", onclick: () => closeWindow(id) }, "×")),
       body,
     );
     node.addEventListener("mousedown", () => focusWindow(id));
     node.addEventListener("focusin", () => focusWindow(id));
-    const win = { id, appId, title, ws: currentWs, node, body, setTitle: (t) => ((win.title = t), (name.textContent = t), renderBar()), onClose: null, focusTarget: null };
+    const win = { id, appId, title, ws: currentWs, rect: placement(appId), maximized: false, minimized: false, node, body, setTitle: (t) => ((win.title = t), (name.textContent = t), renderBar()), onClose: null, focusTarget: null };
+    makeDraggable(win);
     windows[id] = win;
     order[currentWs].push(id);
     tiles.append(node);
@@ -159,17 +160,87 @@
     order[win.ws] = order[win.ws].filter((w) => w !== id);
     delete windows[id];
     if (focusedId === id) {
-      const rest = order[currentWs];
-      focusedId = null;
-      if (rest.length) focusWindow(rest[rest.length - 1]);
+      focusTopmost();
     }
     layout();
+  }
+
+  // Focuses whichever window is in front on this workspace, if any.
+  function focusTopmost() {
+    focusedId = null;
+    const open = order[currentWs].map((id) => windows[id]).filter((w) => !w.minimized);
+    open.sort((a, b) => b.node.style.zIndex - a.node.style.zIndex);
+    if (open.length) focusWindow(open[0].id);
+  }
+
+  function minimizeWindow(id) {
+    const win = windows[id];
+    if (!win) return;
+    win.minimized = true;
+    win.node.classList.remove("focused");
+    if (focusedId === id) focusTopmost();
+    layout();
+  }
+
+  function toggleMaximized(id) {
+    const win = windows[id];
+    if (!win) return;
+    win.maximized = !win.maximized;
+    layout();
+  }
+
+  // Alt+Tab: the next window on this workspace, in the panel's order.
+  function cycleWindows(step) {
+    const ids = order[currentWs].filter((id) => !windows[id].minimized);
+    if (ids.length) focusWindow(ids[(ids.indexOf(focusedId) + step + ids.length) % ids.length]);
+  }
+
+  // Where a new window opens: each a little down and right of the last.
+  function placement(appId) {
+    const area = tiles.getBoundingClientRect();
+    const w = Math.min(appId === "terminal" ? 700 : 620, area.width - 20);
+    const h = Math.min(appId === "terminal" ? 420 : 500, area.height - 20);
+    const n = order[currentWs].length % 5;
+    return {
+      x: Math.max(10, Math.min(area.width - w - 10, area.width * 0.08 + n * 110)),
+      y: Math.max(10, Math.min(area.height - h - 10, area.height * 0.08 + n * 50)),
+      w,
+      h,
+    };
+  }
+
+  function makeDraggable(win) {
+    const bar = win.node.querySelector(".win-title");
+    bar.addEventListener("dblclick", (e) => e.target.closest("button") || toggleMaximized(win.id));
+    bar.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 || win.maximized || e.target.closest("button")) return;
+      const from = { x: e.clientX - win.rect.x, y: e.clientY - win.rect.y };
+      bar.setPointerCapture(e.pointerId);
+      const move = (m) => {
+        const area = tiles.getBoundingClientRect();
+        // Always leave some of the title bar within reach.
+        win.rect.x = Math.max(80 - win.rect.w, Math.min(area.width - 80, m.clientX - from.x));
+        win.rect.y = Math.max(0, Math.min(area.height - 30, m.clientY - from.y));
+        layout();
+      };
+      const drop = () => {
+        bar.removeEventListener("pointermove", move);
+        bar.removeEventListener("pointerup", drop);
+        bar.removeEventListener("pointercancel", drop);
+      };
+      bar.addEventListener("pointermove", move);
+      bar.addEventListener("pointerup", drop);
+      bar.addEventListener("pointercancel", drop);
+    });
   }
 
   function focusWindow(id) {
     const win = windows[id];
     if (!win) return;
     if (focusedId !== id) {
+      win.minimized = false;
+      win.node.hidden = false;
+      win.node.style.zIndex = ++topZ;
       if (windows[focusedId]) windows[focusedId].node.classList.remove("focused");
       focusedId = id;
       win.node.classList.add("focused");
@@ -183,51 +254,32 @@
   function switchWorkspace(n) {
     if (n === currentWs || n < 1 || n > WORKSPACES) return;
     currentWs = n;
-    const ids = order[n];
-    focusedId = null;
     for (const win of Object.values(windows)) win.node.classList.remove("focused");
-    if (ids.length) focusWindow(ids[ids.length - 1]);
+    focusTopmost();
     layout();
   }
 
   function layout() {
-    const gap = 10;
     const area = tiles.getBoundingClientRect();
-    const W = area.width - gap * 2;
-    const H = area.height - gap * 2;
-    const ids = order[currentWs];
     const narrow = area.width < 720;
-    const rects = [];
-    if (ids.length === 1) {
-      rects.push([0, 0, W, H]);
-    } else if (narrow) {
-      const h = (H - gap * (ids.length - 1)) / ids.length;
-      ids.forEach((_, i) => rects.push([0, i * (h + gap), W, h]));
-    } else if (ids.length > 1) {
-      const masterW = Math.round((W - gap) * 0.56);
-      rects.push([0, 0, masterW, H]);
-      const stack = ids.length - 1;
-      const h = (H - gap * (stack - 1)) / stack;
-      for (let i = 0; i < stack; i++) rects.push([masterW + gap, i * (h + gap), W - masterW - gap, h]);
+    for (const win of Object.values(windows)) {
+      win.node.hidden = win.ws !== currentWs || win.minimized;
+      const { x, y, w, h } = win.maximized || narrow ? { x: 0, y: 0, w: area.width, h: area.height } : win.rect;
+      Object.assign(win.node.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` });
     }
-    for (const win of Object.values(windows)) win.node.hidden = win.ws !== currentWs;
-    ids.forEach((id, i) => {
-      const [x, y, w, h] = rects[i];
-      Object.assign(windows[id].node.style, { left: `${gap + x}px`, top: `${gap + y}px`, width: `${w}px`, height: `${h}px` });
-    });
     renderBar();
   }
 
   window.addEventListener("resize", layout);
 
-  // ---------- bar (waybar) ----------
+  // ---------- panel ----------
 
   $("menu-logo").innerHTML = logo(3);
   $("launcher-logo").innerHTML = logo(4);
 
   const wsNav = $("workspaces");
   for (let i = 1; i <= WORKSPACES; i++) {
-    wsNav.append(el("button", { "aria-label": `Workspace ${i}`, title: `Workspace ${i} (Super+${i})`, onclick: () => switchWorkspace(i) }, String(i)));
+    wsNav.append(el("button", { "aria-label": `Workspace ${i}`, title: `Workspace ${i} (Ctrl+Alt+${i})`, onclick: () => switchWorkspace(i) }, String(i)));
   }
 
   function renderBar() {
@@ -237,8 +289,23 @@
       button.classList.toggle("occupied", order[n].length > 0);
       button.setAttribute("aria-current", n === currentWs ? "true" : "false");
     });
-    const win = windows[focusedId];
-    $("bar-title").textContent = win ? win.title : "";
+    $("tasks").replaceChildren(
+      ...order[currentWs].map((id) => {
+        const win = windows[id];
+        const front = id === focusedId;
+        return el(
+          "button",
+          {
+            class: `task${front ? " active" : ""}${win.minimized ? " minimized" : ""}`,
+            title: win.title,
+            html: icon(APPS_BY_ID[win.appId].icon),
+            onclick: () => (front ? minimizeWindow(id) : (focusWindow(id), layout())),
+            onauxclick: (e) => e.button === 1 && closeWindow(id),
+          },
+          el("span", {}, win.title),
+        );
+      }),
+    );
   }
 
   function renderClock() {
@@ -252,7 +319,7 @@
     tickStats();
     $("bar-cpu").innerHTML = `${icon("cpu")}${Math.round(cpuAverage())}%`;
     $("bar-mem").innerHTML = `${icon("memory")}${stats.memUsed.toFixed(1)}G`;
-    $("bar-net").innerHTML = `${icon("network")}wired`;
+    $("bar-net").innerHTML = `${icon("network")}online`;
   }
 
   renderClock();
@@ -265,16 +332,16 @@
   const FS = {
     "/": {
       etc: {
-        hostname: "btw\n",
-        "os-release": 'NAME="btw"\nPRETTY_NAME="btw (Arch Linux ARM)"\nID=btw\nID_LIKE=arch\nBUILD_ID=rolling\nANSI_COLOR="38;2;61;220;151"\nHOME_URL="https://github.com/noisyloop/btw"\nLOGO=btw\n',
-        "pacman.conf": "[options]\nHoldPkg = pacman glibc\nArchitecture = aarch64\nColor\nILoveCandy\nParallelDownloads = 5\n\n[core]\nInclude = /etc/pacman.d/mirrorlist\n\n[extra]\nInclude = /etc/pacman.d/mirrorlist\n\n[alarm]\nInclude = /etc/pacman.d/mirrorlist\n",
+        hostname: "fyi\n",
+        "os-release": 'NAME="fyi"\nPRETTY_NAME="fyi (Arch Linux)"\nID=fyi\nID_LIKE=arch\nBUILD_ID=rolling\nANSI_COLOR="38;2;61;220;151"\nHOME_URL="https://github.com/noisyloop/fyi"\nLOGO=fyi\n',
+        "pacman.conf": "[options]\nHoldPkg = pacman glibc\nArchitecture = x86_64\nColor\nILoveCandy\nParallelDownloads = 5\n\n[core]\nInclude = /etc/pacman.d/mirrorlist\n\n[extra]\nInclude = /etc/pacman.d/mirrorlist\n",
       },
       home: {
-        btw: {
+        fyi: {
           ".bashrc": "# ~/.bashrc\n[[ $- != *i* ]] && return\nalias ls='ls --color=auto'\nPS1='[\\u@\\h \\W]\\$ '\nfastfetch\n",
-          "README.txt": "Welcome to btw.\n\nOpen the app menu with Super+Space (or the btw button).\nNew terminal: Super+Enter. Close a window: Super+W.\nWorkspaces: Super+1 … Super+5.\n\nTry `fractal list` in a terminal.\n",
+          "README.txt": "Welcome to fyi.\n\nThe app menu is the fyi button in the panel (or Alt+F1).\nNew terminal: Ctrl+Alt+T. Close a window: its × (or Alt+F4).\nWorkspaces: Ctrl+Alt+1 … Ctrl+Alt+5.\n\nTry `fractal list` in a terminal.\n",
           Documents: {
-            "todo.md": "- [x] boot a VM from Swift\n- [x] build the factory disk\n- [ ] Hyprland with the fractal theme\n- [ ] ship the dmg\n",
+            "todo.md": "- [x] floating windows and a panel\n- [ ] a lock screen\n",
           },
           Pictures: {
             "mandelbox.frac": "formula = mandelbox\n",
@@ -282,12 +349,12 @@
             "sierpinski.frac": "formula = sierpinski\n",
             "menger.frac": "formula = menger\n",
           },
-          Projects: { btw: { "Makefile": "build smoke gui image factory dmg\n" } },
+          Projects: { fyi: { "Makefile": "iso iso-test preview clean\n" } },
         },
       },
     },
   };
-  const HOME = "/home/btw";
+  const HOME = "/home/fyi";
 
   function resolvePath(cwd, path) {
     if (!path || path === "~") return HOME;
@@ -311,9 +378,9 @@
 
   const prettyPath = (abs) => (abs === HOME ? "~" : abs.startsWith(HOME + "/") ? "~" + abs.slice(HOME.length) : abs);
 
-  // ---------- terminal (Alacritty + bash) ----------
+  // ---------- terminal (foot + bash) ----------
 
-  const PACKAGES = ["base", "linux-aarch64", "systemd", "pacman", "bash", "sudo", "openssh", "vim", "less", "hyprland", "waybar", "walker", "alacritty", "mako", "pipewire", "wireplumber", "fastfetch", "btop", "ttf-ibm-plex", "spice-vdagent", "btw-guest", "btw-themes"];
+  const PACKAGES = ["base", "linux", "systemd", "pacman", "bash", "sudo", "openssh", "vim", "less", "sway", "quickshell", "foot", "pipewire", "wireplumber", "fastfetch", "btop", "ttf-ibm-plex"];
 
   function fetchHTML() {
     const rows = 16;
@@ -325,19 +392,19 @@
       lines.push(`<span class="${color}">${row.trimEnd()}</span>`);
     }
     const info = [
-      `<span class="c-user">btw</span>@<span class="c-user">btw</span>`,
+      `<span class="c-user">fyi</span>@<span class="c-user">fyi</span>`,
       `<span class="c-muted">${"─".repeat(15)}</span>`,
-      ["OS", "btw (Arch Linux ARM) aarch64"],
-      ["Host", "Apple Virtualization (generic platform)"],
-      ["Kernel", "Linux 6.17.4-1-aarch64-ARCH"],
+      ["OS", "fyi (Arch Linux) x86_64"],
+      ["Host", "PC"],
+      ["Kernel", "Linux 6.17.4-arch1-1"],
       ["Uptime", uptime()],
       ["Packages", `${PACKAGES.length + 192} (pacman)`],
       ["Shell", "bash 5.3.3"],
-      ["Display", `${window.screen.width}x${window.screen.height} (virtio-gpu)`],
-      ["WM", "Hyprland (Wayland)"],
-      ["Theme", "btw-fractal [mint / amber]"],
-      ["Terminal", "alacritty"],
-      ["CPU", `Apple M1 (${cores}) @ 3.20 GHz`],
+      ["Display", `${window.screen.width}x${window.screen.height}`],
+      ["WM", "Sway (Wayland)"],
+      ["Theme", "fyi-fractal [mint / amber]"],
+      ["Terminal", "foot"],
+      ["CPU", `x86-64 (${cores})`],
       ["Memory", `${stats.memUsed.toFixed(2)} GiB / ${stats.memTotal.toFixed(2)} GiB`],
       ["Wallpaper", `${Wallpaper.state.formula} (live)`],
     ].map((row) => (Array.isArray(row) ? `<span class="k">${row[0]}</span>: ${escapeHTML(row[1])}` : row));
@@ -347,7 +414,7 @@
     return `<div class="fetch"><pre class="fetch-logo">${lines.join("\n")}</pre><pre class="fetch-info">${info.join("\n")}<div class="swatches">${swatches}</div></pre></div>`;
   }
 
-  const COMMANDS = ["help", "fastfetch", "neofetch", "clear", "ls", "cd", "pwd", "cat", "echo", "whoami", "hostname", "uname", "date", "uptime", "history", "pacman", "sudo", "fractal", "open", "btw", "exit"];
+  const COMMANDS = ["help", "fastfetch", "neofetch", "clear", "ls", "cd", "pwd", "cat", "echo", "whoami", "hostname", "uname", "date", "uptime", "history", "pacman", "sudo", "fractal", "open", "fyi", "exit"];
 
   class Terminal {
     constructor(win) {
@@ -365,7 +432,7 @@
 
     promptHTML() {
       const dir = this.cwd === HOME ? "~" : this.cwd === "/" ? "/" : this.cwd.split("/").pop();
-      return `[<span class="c-user">btw@btw</span> <span class="c-dir">${escapeHTML(dir)}</span>]$ `;
+      return `[<span class="c-user">fyi@fyi</span> <span class="c-dir">${escapeHTML(dir)}</span>]$ `;
     }
 
     prompt() {
@@ -449,7 +516,7 @@
         case "help":
           this.printHTML(
             [
-              "<span class=\"c-bold\">btw preview shell</span>, with a few commands:",
+              "<span class=\"c-bold\">fyi preview shell</span>, with a few commands:",
               "  fastfetch           system info",
               "  ls cd pwd cat       look around (try <span class=\"c-yellow\">cat README.txt</span>)",
               "  pacman -Syu         upgrade (pacman -Q lists packages)",
@@ -470,13 +537,13 @@
           this.print(this.cwd);
           break;
         case "whoami":
-          this.print("btw");
+          this.print("fyi");
           break;
         case "hostname":
-          this.print("btw");
+          this.print("fyi");
           break;
         case "uname":
-          this.print(args.includes("-a") ? "Linux btw 6.17.4-1-aarch64-ARCH #1 SMP PREEMPT_DYNAMIC aarch64 GNU/Linux" : "Linux");
+          this.print(args.includes("-a") ? "Linux fyi 6.17.4-arch1-1 #1 SMP PREEMPT_DYNAMIC x86_64 GNU/Linux" : "Linux");
           break;
         case "date":
           this.print(new Date().toString());
@@ -485,13 +552,13 @@
           this.print(`up ${uptime()}, 1 user, load average: ${(cpuAverage() / 50).toFixed(2)}, 0.31, 0.22`);
           break;
         case "echo":
-          this.print(args.join(" ").replace(/\$USER/g, "btw").replace(/\$HOME/g, HOME).replace(/\$SHELL/g, "/bin/bash"));
+          this.print(args.join(" ").replace(/\$USER/g, "fyi").replace(/\$HOME/g, HOME).replace(/\$SHELL/g, "/bin/bash"));
           break;
         case "history":
           this.print(this.history.map((h, i) => `${String(i + 1).padStart(4)}  ${h}`).join("\n"));
           break;
-        case "btw":
-          this.printHTML('I use <span class="c-user">btw</span>, by the way.');
+        case "fyi":
+          this.printHTML('For your information: this is <span class="c-user">fyi</span>.');
           break;
         case "ls":
           this.ls(args);
@@ -559,14 +626,14 @@
 
     async pacman(args, root) {
       const op = args[0] || "";
-      if (op === "-Q") return this.print(PACKAGES.map((p) => `${p} ${p.startsWith("btw") ? "0.1.0-1" : "rolling"}`).join("\n"));
+      if (op === "-Q") return this.print(PACKAGES.map((p) => `${p} ${p.startsWith("fyi") ? "0.1.0-1" : "rolling"}`).join("\n"));
       if (op.startsWith("-Q")) return this.print(`${PACKAGES.length + 192}`);
       if (!op.startsWith("-S")) return this.print("usage:  pacman <operation> [...]\ntry: pacman -Syu, pacman -Q, sudo pacman -S <package>");
       if (!root) return this.printHTML('<span class="c-red">error:</span> you cannot perform this operation unless you are root.');
       const out = (html) => this.printHTML(html);
       if (op.includes("y")) {
         out('<span class="c-blue c-bold">::</span> <span class="c-bold">Synchronizing package databases...</span>');
-        for (const repo of ["core", "extra", "alarm", "btw"]) {
+        for (const repo of ["core", "extra"]) {
           await sleep(260);
           out(` ${repo.padEnd(10)} is up to date`);
         }
@@ -613,7 +680,7 @@
   // ---------- apps ----------
 
   function openTerminal(firstCommand) {
-    const win = createWindow("terminal", "btw@btw: ~");
+    const win = createWindow("terminal", "fyi@fyi: ~");
     const term = new Terminal(win);
     if (firstCommand) {
       term.printHTML(`${term.promptHTML()}${escapeHTML(firstCommand)}`);
@@ -732,12 +799,11 @@
       stats.cpu.forEach((v, i) => root.append(meter(`cpu${i}`, v, `${v.toFixed(0)}%`)));
       root.append(meter("memory", (stats.memUsed / stats.memTotal) * 100, `${stats.memUsed.toFixed(2)} / ${stats.memTotal.toFixed(1)} GiB`));
       const procs = [
-        ["Hyprland", 2.1 + Math.random() * 2, 164],
+        ["sway", 2.1 + Math.random() * 2, 164],
         ["wallpaper (gpu)", Wallpaper.state.speed > 0 ? 9 + Math.random() * 6 : 0.2, 88],
-        ["alacritty", Object.values(windows).filter((w) => w.appId === "terminal").length * (0.4 + Math.random()), 61],
-        ["waybar", 0.3 + Math.random() * 0.4, 42],
+        ["foot", Object.values(windows).filter((w) => w.appId === "terminal").length * (0.4 + Math.random()), 61],
+        ["quickshell", 0.3 + Math.random() * 0.4, 42],
         ["pipewire", 0.2 + Math.random() * 0.3, 18],
-        ["spice-vdagent", 0.1, 7],
       ].sort((a, b) => b[1] - a[1]);
       root.append(
         el(
@@ -757,8 +823,8 @@
   function openNotes() {
     const win = createWindow("notes", "Notes");
     const area = el("textarea", { class: "notes", "aria-label": "Notes", spellcheck: "false", placeholder: "Write something. It stays in this browser." });
-    area.value = storage("btw-notes", "");
-    area.addEventListener("input", () => store("btw-notes", area.value));
+    area.value = storage("fyi-notes", "");
+    area.addEventListener("input", () => store("fyi-notes", area.value));
     win.body.append(area);
     win.focusTarget = area;
     area.focus();
@@ -766,14 +832,14 @@
   }
 
   function openAbout() {
-    const win = createWindow("about", "About btw");
+    const win = createWindow("about", "About fyi");
     win.body.append(
       el(
         "div",
         { class: "about", html: logo(5) },
-        el("h2", {}, "btw"),
-        el("p", { html: "Arch Linux ARM with a fractal soul, made to boot on your Mac." }),
-        el("p", { html: "This is a <b>preview</b> of the desktop running in your browser. The real one is Hyprland in a VM, themed from the same palette (<code>distro/themes/fractal</code>)." }),
+        el("h2", {}, "fyi"),
+        el("p", { html: "Arch Linux with a fractal soul." }),
+        el("p", { html: "This is a <b>preview</b> of the desktop running in your browser. The real one is Sway with the fyi shell, in the same palette." }),
       ),
     );
     return win;
@@ -813,14 +879,14 @@
   async function boot(skipLog) {
     if (!skipLog) {
       await powerSequence([
-        "systemd-boot: booting btw (linux-aarch64)",
+        "GRUB: booting fyi (linux)",
         ok("Started Journal Service."),
         ok("Reached target Local File Systems."),
-        ok("Finished Repartition Root Disk."),
+        ok("Started Firewall."),
         ok("Started Network Configuration."),
         ok("Started Network Name Resolution."),
         ok("Reached target Graphical Interface."),
-        ok("Started Hyprland on tty1."),
+        ok("Started the fyi desktop on tty1."),
       ]);
       await sleep(250);
     }
@@ -832,8 +898,8 @@
     closeLauncher();
     for (const id of Object.keys(windows)) closeWindow(Number(id));
     const overlay = await powerSequence(
-      [ok("Stopped Hyprland on tty1."), ok("Stopped Network Name Resolution."), ok("Unmounted /boot."), ok("Reached target System Power Off."), restart ? "reboot: Restarting system" : "reboot: Power down"],
-      restart ? null : "Powered off. Click or press any key to boot btw.",
+      [ok("Stopped the fyi desktop on tty1."), ok("Stopped Network Name Resolution."), ok("Unmounted /boot."), ok("Reached target System Power Off."), restart ? "reboot: Restarting system" : "reboot: Power down"],
+      restart ? null : "Powered off. Click or press any key to boot fyi.",
     );
     for (let i = 1; i <= WORKSPACES; i++) order[i] = [];
     currentWs = 1;
@@ -850,18 +916,18 @@
     document.addEventListener("keydown", wake);
   }
 
-  // ---------- launcher (walker) ----------
+  // ---------- launcher ----------
 
   const APPS = [
-    { id: "terminal", name: "Terminal", desc: "Alacritty with bash", cat: "System", icon: "terminal", keys: "Super+Enter", open: () => openTerminal() },
+    { id: "terminal", name: "Terminal", desc: "foot with bash", cat: "System", icon: "terminal", keys: "Ctrl+Alt+T", open: () => openTerminal() },
     { id: "fractals", name: "Fractals", desc: "Choose and tune the live wallpaper", cat: "Graphics", icon: "fractals", open: openFractals },
     { id: "files", name: "Files", desc: "Browse your home folder", cat: "System", icon: "files", open: openFiles },
     { id: "monitor", name: "System Monitor", desc: "CPU, memory and processes", cat: "System", icon: "monitor", open: openMonitor },
     { id: "notes", name: "Notes", desc: "A scratchpad that remembers", cat: "Office", icon: "notes", open: openNotes },
-    { id: "about", name: "About btw", desc: "What this is", cat: "System", icon: "about", open: openAbout },
+    { id: "about", name: "About fyi", desc: "What this is", cat: "System", icon: "about", open: openAbout },
     { id: "lock", name: "Lock", desc: "Lock the screen", cat: "Power", icon: "lock", power: true, open: lock },
-    { id: "restart", name: "Restart", desc: "Reboot btw", cat: "Power", icon: "restart", power: true, open: () => shutdown(true) },
-    { id: "shutdown", name: "Shut down", desc: "Power off btw", cat: "Power", icon: "power", power: true, open: () => shutdown(false) },
+    { id: "restart", name: "Restart", desc: "Reboot fyi", cat: "Power", icon: "restart", power: true, open: () => shutdown(true) },
+    { id: "shutdown", name: "Shut down", desc: "Power off fyi", cat: "Power", icon: "power", power: true, open: () => shutdown(false) },
   ];
   const APPS_BY_ID = Object.fromEntries(APPS.map((a) => [a.id, a]));
   const CATEGORIES = ["All", "System", "Graphics", "Office", "Power"];
@@ -973,7 +1039,7 @@
     }
   });
 
-  // ---------- keybindings (Omarchy-style; Alt works where the OS keeps Super) ----------
+  // ---------- keybindings (the browser or OS may keep some for itself) ----------
 
   document.addEventListener("keydown", (e) => {
     if (!$("power").hidden || !$("lock").hidden) return;
@@ -981,28 +1047,23 @@
       e.preventDefault();
       return closeLauncher();
     }
-    const mod = e.metaKey || e.altKey;
-    if (!mod && !(e.ctrlKey && e.code === "Space")) return;
-    if (e.code === "Space") {
+    if (!e.altKey || e.metaKey) return;
+    let action = null;
+    if (e.ctrlKey) {
+      if (e.code === "KeyT") action = () => openTerminal();
+      else if (e.code === "KeyL") action = lock;
+      else if (/^Digit[1-5]$/.test(e.code)) action = () => switchWorkspace(Number(e.code.slice(5)));
+    } else if (e.code === "F1" || e.code === "F2" || e.code === "Space") {
       e.preventDefault();
-      launcher.hidden ? openLauncher() : closeLauncher();
-    } else if (!mod) {
-      return;
-    } else if (e.key === "Enter") {
-      e.preventDefault();
-      closeLauncher();
-      openTerminal();
-    } else if (e.code === "KeyW") {
-      e.preventDefault();
-      closeWindow(focusedId);
-    } else if (/^Digit[1-5]$/.test(e.code)) {
-      e.preventDefault();
-      closeLauncher();
-      switchWorkspace(Number(e.code.slice(5)));
-    } else if (e.code === "KeyL" && e.shiftKey) {
-      e.preventDefault();
-      lock();
-    }
+      return launcher.hidden ? openLauncher() : closeLauncher();
+    } else if (e.code === "Tab") action = () => cycleWindows(e.shiftKey ? -1 : 1);
+    else if (e.code === "F4") action = () => closeWindow(focusedId);
+    else if (e.code === "F9") action = () => minimizeWindow(focusedId);
+    else if (e.code === "F10") action = () => toggleMaximized(focusedId);
+    if (!action) return;
+    e.preventDefault();
+    closeLauncher();
+    action();
   });
 
   // ---------- start ----------

@@ -56,25 +56,25 @@ svg.icon {
     linear-gradient(160deg, #0b1512, #150a13);
 }
 
-/* ---------- bar (waybar) ---------- */
+/* ---------- panel ---------- */
 
 .bar {
   position: fixed;
-  top: 0;
+  bottom: 0;
   left: 0;
   right: 0;
-  height: calc(var(--bar-height) + env(safe-area-inset-top, 0px));
-  padding-top: env(safe-area-inset-top, 0px);
+  height: calc(var(--bar-height) + env(safe-area-inset-bottom, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
   z-index: 10;
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
   padding-left: max(8px, env(safe-area-inset-left, 0px));
   padding-right: max(8px, env(safe-area-inset-right, 0px));
   background: rgba(7, 8, 10, 0.72);
   backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--line);
+  border-top: 1px solid var(--line);
   font-family: var(--font-mono);
   font-size: 12.5px;
 }
@@ -154,12 +154,50 @@ svg.icon {
   background: var(--accent);
 }
 
-.bar-title {
-  max-width: 40vw;
+.tasks {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+.task {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 1 200px;
+  min-width: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--muted);
+}
+
+.task .icon {
+  width: 15px;
+  height: 15px;
+}
+
+.task span {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  color: var(--muted);
+}
+
+.task:hover {
+  background: rgba(61, 220, 151, 0.08);
+}
+
+.task.active {
+  border-bottom-color: var(--accent);
+  background: rgba(61, 220, 151, 0.12);
+  color: var(--fg);
+}
+
+.task.minimized {
+  opacity: 0.6;
 }
 
 .bar-module {
@@ -183,15 +221,16 @@ svg.icon {
   color: var(--amber);
 }
 
-/* ---------- tiled windows (Hyprland) ---------- */
+/* ---------- windows ---------- */
 
 #tiles {
   position: fixed;
-  top: calc(var(--bar-height) + env(safe-area-inset-top, 0px));
+  top: env(safe-area-inset-top, 0px);
   left: env(safe-area-inset-left, 0px);
   right: env(safe-area-inset-right, 0px);
-  bottom: env(safe-area-inset-bottom, 0px);
+  bottom: calc(var(--bar-height) + env(safe-area-inset-bottom, 0px));
   z-index: 1;
+  overflow: hidden;
 }
 
 .win {
@@ -204,12 +243,7 @@ svg.icon {
   backdrop-filter: blur(10px) saturate(1.15);
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
   overflow: hidden;
-  transition:
-    left 0.22s ease,
-    top 0.22s ease,
-    width 0.22s ease,
-    height 0.22s ease,
-    border-color 0.15s ease;
+  transition: border-color 0.15s ease;
   animation: win-in 0.22s ease;
 }
 
@@ -277,7 +311,7 @@ svg.icon {
   overflow: auto;
 }
 
-/* ---------- terminal (Alacritty) ---------- */
+/* ---------- terminal ---------- */
 
 .term {
   padding: 10px 12px 14px;
@@ -376,16 +410,16 @@ svg.icon {
   height: 14px;
 }
 
-/* ---------- launcher (walker) ---------- */
+/* ---------- launcher ---------- */
 
 .launcher-backdrop {
   position: fixed;
   inset: 0;
   z-index: 20;
   display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  padding: 12vh 16px 16px;
+  align-items: flex-end;
+  justify-content: flex-start;
+  padding: 16px 8px calc(var(--bar-height) + env(safe-area-inset-bottom, 0px) + 8px);
   background: rgba(4, 5, 6, 0.42);
   backdrop-filter: blur(3px);
 }
@@ -862,17 +896,16 @@ svg.icon {
   color: var(--amber);
 }
 
-/* ---------- small screens: one column of windows ---------- */
+/* ---------- small screens: windows fill the space ---------- */
 
 @media (max-width: 720px) {
   .bar {
-    grid-template-columns: 1fr auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
   }
-  .bar-title,
   .bar-module.hide-narrow {
     display: none;
   }
-  .workspaces button:nth-child(n + 4) {
+  .workspaces {
     display: none;
   }
 }

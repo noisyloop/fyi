@@ -1,79 +1,86 @@
-# btw desktop: Sway with the fractal theme (palette from distro/themes/fractal).
-# btw-session starts Sway with this file from /usr/share/btw/config, so it
+# fyi desktop: Sway with the fractal theme (palette from distro/themes/fractal).
+# fyi-session starts Sway with this file from /usr/share/fyi/config, so it
 # doesn't use (or change) a ~/.config/sway set up for another desktop.
-# Super is the Mac's Command key inside the VM window.
+#
+# It works like a classic desktop: windows float, with title bars, and the
+# panel at the bottom has the app menu and the open windows. Everything can be
+# done with the mouse. The shortcuts are the usual Ctrl+Alt and Alt ones;
+# the logo key isn't used for anything.
 
-set $mod Mod4
-set $term foot --config /usr/share/btw/config/foot/foot.ini
-set $menu btw-menu
+set $term foot --config /usr/share/fyi/config/foot/foot.ini
+set $menu fyi-menu
 
 font pango:IBM Plex Sans 10
 # The wallpaper: the live 3D fractal, or the still picture without a GPU
-# (btw-wallpaper decides). The solid color shows only for the moment before.
+# (fyi-wallpaper decides). The solid color shows only for the moment before.
 output * bg #07080a solid_color
-exec btw-wallpaper start
+exec fyi-wallpaper start
 input type:keyboard xkb_layout us
 
-default_border pixel 2
-default_floating_border pixel 2
-gaps inner 5
-gaps outer 10
-smart_gaps off
+# Windows float, with a title bar to drag and borders to resize. Apps that draw
+# their own title bar keep it.
+default_border normal 3
+default_floating_border normal 3
+titlebar_padding 12 6
+for_window [shell=".*"] floating enable
+# Click a window to focus it; pointing at it isn't enough.
+focus_follows_mouse no
+# A maximized window is a tiled one: alone, it fills the screen.
+gaps inner 6
+smart_gaps on
 
 #                       border  background text    indicator child_border
-client.focused          #3ddc97 #121614    #e7efe9 #e8a24a   #3ddc97
+client.focused          #3ddc97 #121614    #e7efe9 #3ddc97   #3ddc97
 client.focused_inactive #24302a #07080a    #8b978f #24302a   #24302a
 client.unfocused        #24302a #07080a    #8b978f #24302a   #24302a
 client.urgent           #e8a24a #07080a    #e7efe9 #e8a24a   #e8a24a
 
-# The top bar and notifications: waybar and mako, or the btw shell (Quickshell)
-# while it's tried out. Super+Shift+B switches between them; the choice is kept
-# in ~/.config/btw/bar.
-exec btw-bar start
+# The panel and notifications: the fyi shell (Quickshell), or waybar and mako.
+# `fyi bar toggle` switches between them; the choice is kept in
+# ~/.config/fyi/bar.
+exec fyi-bar start
+
+# Mouse, on a window's title bar: middle click closes, right click maximizes
+# or restores.
+bindsym button2 kill
+bindsym button3 floating toggle
 
 # Apps
-bindsym $mod+Return exec $term
-bindsym $mod+space exec $menu
-bindsym $mod+d exec $menu
-bindsym $mod+b exec btw-open browser
-bindsym $mod+e exec btw-open files
+bindsym Mod1+F1 exec $menu
+bindsym Mod1+F2 exec $menu
+bindsym Mod1+space exec $menu
+bindsym Ctrl+Mod1+t exec $term
+bindsym Ctrl+Mod1+b exec fyi-open browser
+bindsym Ctrl+Mod1+e exec fyi-open files
 
 # Windows
-bindsym $mod+w kill
-bindsym $mod+f fullscreen toggle
-bindsym $mod+t floating toggle
-bindsym $mod+Left focus left
-bindsym $mod+Right focus right
-bindsym $mod+Up focus up
-bindsym $mod+Down focus down
-bindsym $mod+Shift+Left move left
-bindsym $mod+Shift+Right move right
-bindsym $mod+Shift+Up move up
-bindsym $mod+Shift+Down move down
-floating_modifier $mod normal
+bindsym Mod1+Tab exec fyi-window next
+bindsym Mod1+Shift+Tab exec fyi-window previous
+bindsym Mod1+F4 kill
+bindsym Mod1+F9 move scratchpad
+bindsym Mod1+F10 floating toggle
+bindsym Mod1+F11 fullscreen toggle
 
 # Workspaces
-bindsym $mod+1 workspace number 1
-bindsym $mod+2 workspace number 2
-bindsym $mod+3 workspace number 3
-bindsym $mod+4 workspace number 4
-bindsym $mod+5 workspace number 5
-bindsym $mod+Shift+1 move container to workspace number 1
-bindsym $mod+Shift+2 move container to workspace number 2
-bindsym $mod+Shift+3 move container to workspace number 3
-bindsym $mod+Shift+4 move container to workspace number 4
-bindsym $mod+Shift+5 move container to workspace number 5
+bindsym Ctrl+Mod1+Left workspace prev
+bindsym Ctrl+Mod1+Right workspace next
+bindsym Ctrl+Mod1+1 workspace number 1
+bindsym Ctrl+Mod1+2 workspace number 2
+bindsym Ctrl+Mod1+3 workspace number 3
+bindsym Ctrl+Mod1+4 workspace number 4
+bindsym Ctrl+Mod1+5 workspace number 5
+bindsym Ctrl+Mod1+Shift+1 move container to workspace number 1
+bindsym Ctrl+Mod1+Shift+2 move container to workspace number 2
+bindsym Ctrl+Mod1+Shift+3 move container to workspace number 3
+bindsym Ctrl+Mod1+Shift+4 move container to workspace number 4
+bindsym Ctrl+Mod1+Shift+5 move container to workspace number 5
 
 # Session
-bindsym $mod+Shift+r reload
-bindsym $mod+Shift+b exec btw-bar toggle
-bindsym $mod+Shift+e exec swaymsg exit
+bindsym Ctrl+Mod1+Delete exec swaynag -t warning -m "Leave fyi?" -B "Shut down" "systemctl poweroff" -B "Restart" "systemctl reboot" -B "Log out" "swaymsg exit"
 
-# The welcome terminal floats in the middle, just big enough for fastfetch,
+# The welcome terminal opens in the middle, just big enough for fastfetch,
 # so the fractal shows around it.
-for_window [app_id="btw-welcome"] floating enable, move position center
-# Music floats at its own size, like a small player should.
-for_window [app_id="org.quickshell" title="^Music$"] floating enable
-exec $term --app-id=btw-welcome --window-size-chars=54x11 btw-welcome
+for_window [app_id="fyi-welcome"] move position center
+exec $term --app-id=fyi-welcome --window-size-chars=54x11 fyi-welcome
 
 include /etc/sway/config.d/*

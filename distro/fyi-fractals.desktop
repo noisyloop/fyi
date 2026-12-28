@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Fractals
+GenericName=Wallpaper
+Comment=Choose and tune fyi's live fractal wallpaper
+Exec=/usr/local/bin/fyi-fractals
+Icon=fyi
+Categories=Graphics;Settings;
+Keywords=wallpaper;background;fractal;mandelbulb;theme;
+# Only inside fyi.
+OnlyShowIn=sway;

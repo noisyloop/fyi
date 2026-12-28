@@ -1,10 +1,10 @@
-// Fractals: btw's wallpaper app. Live previews of each fractal to pick from,
+// Fractals: fyi's wallpaper app. Live previews of each fractal to pick from,
 // sliders for hue, glow and motion, and a switch between the live wallpaper
-// and the still picture. Without a GPU (the Mac VM, VMs without 3D) the
-// previews are the still pictures, and picking one changes the picture. Every change is saved to ~/.config/btw/wallpaper.conf
+// and the still picture. Without a GPU (VMs without 3D) the
+// previews are the still pictures, and picking one changes the picture. Every change is saved to ~/.config/fyi/wallpaper.conf
 // (Settings.qml), which the wallpaper watches, so it changes as you drag.
 //
-// btw-fractals opens it (`quickshell -n -p /usr/share/btw/wallpaper/fractals.qml`).
+// fyi-fractals opens it (`quickshell -n -p /usr/share/fyi/wallpaper/fractals.qml`).
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -12,7 +12,7 @@ import Quickshell.Io
 
 ShellRoot {
     id: root
-    // Installed files change only when btw is updated, and the new files land
+    // Installed files change only when fyi is updated, and the new files land
     // one at a time; a reload halfway through would fail. Restart instead.
     settings.watchFiles: false
 
@@ -31,7 +31,7 @@ ShellRoot {
     // Switching between live and still starts a different program.
     Process {
         id: restart
-        command: ["btw-wallpaper", "start"]
+        command: ["fyi-wallpaper", "start"]
     }
 
     function setMode(mode) {

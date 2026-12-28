@@ -1,0 +1,24 @@
+#!/bin/sh
+# The terminal fyi opens when the desktop starts: fastfetch, then a shell.
+# On the live USB, which has no password yet, it first asks for one.
+if [ -e /var/lib/fyi/choose-password ] && [ -x /usr/local/lib/fyi/set-password ]; then
+    printf '\n  Welcome to fyi. Choose a password:\n  sudo asks for it.\n\n'
+    tries=0
+    until sudo -n /usr/local/lib/fyi/set-password; do
+        tries=$((tries + 1))
+        if [ $tries -ge 3 ] || [ ! -e /var/lib/fyi/choose-password ]; then
+            printf '\n  Later: sudo /usr/local/lib/fyi/set-password\n'
+            sleep 3
+            break
+        fi
+        printf '\n  Try again.\n\n'
+    done
+    clear
+fi
+# The live USB (the PC ISO): say how to install it and get online.
+if [ -d /run/archiso ]; then
+    printf '\n  This is fyi from the USB stick: try it out, nothing is saved.\n'
+    printf '  Install fyi (app menu) puts it on this PC. Wi-Fi (app menu) gets you online.\n\n'
+fi
+command -v fastfetch >/dev/null && fastfetch -c /usr/share/fyi/config/fastfetch/config.jsonc
+exec "${SHELL:-bash}"

@@ -1,0 +1,81 @@
+#!/bin/sh
+# One command for fyi: its own tools, and every installed app by name.
+#
+#   fyi                      this help, with fyi's tools
+#   fyi fractals             an fyi tool (any fyi-<name> command, with its arguments)
+#   fyi firefox              an installed app, by name or desktop id
+#   fyi apps                 list the installed apps
+#   fyi start                open fyi (in a window inside another desktop)
+#
+# Apps are matched by desktop id, then name, then the start of a name, all
+# ignoring case; if several match, fyi lists them instead of guessing.
+set -u
+
+tools() {
+    cat <<'EOF'
+  fractals                 pick and tune the wallpaper
+  wallpaper set <name>     switch fractal (mandelbulb, mandelbox, sierpinski, menger)
+  wallpaper still|live     the still picture, or the live fractal
+  bar toggle               switch between the fyi shell and waybar
+  music [files]            play ~/Music, or the files and folders given
+  menu                     open the app menu
+  open browser|files       your default browser or file manager
+  update [branch]          update fyi from GitHub
+  start                    open fyi
+  apps                     list the installed apps
+EOF
+}
+
+help() {
+    echo "usage: fyi <tool or app> [arguments]"
+    echo
+    echo "fyi's tools:"
+    tools
+    echo
+    echo "Anything else opens an installed app: fyi firefox, fyi thunar, ..."
+}
+
+# Installed apps from fyi-apps: "id<TAB>name<TAB>description".
+apps() {
+    fyi-apps | cut -f1-3
+}
+
+open_app() {
+    query=$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')
+    list=$(apps)
+    for field in 1 2; do
+        hit=$(printf '%s\n' "$list" | awk -F '\t' -v q="$query" -v f=$field 'tolower($f) == q { print $1; exit }')
+        [ -n "$hit" ] && exec fyi-launch "$hit"
+    done
+    hits=$(printf '%s\n' "$list" | awk -F '\t' -v q="$query" 'index(tolower($2), q) == 1')
+    case $(printf '%s' "$hits" | grep -c .) in
+    1) exec fyi-launch "$(printf '%s' "$hits" | cut -f1)" ;;
+    0)
+        echo "fyi: no tool or app called '$1' (fyi apps lists the apps)" >&2
+        exit 1
+        ;;
+    *)
+        echo "fyi: '$1' could be any of these:" >&2
+        printf '%s\n' "$hits" | awk -F '\t' '{ printf "  %-24s %s\n", $2, $3 }' >&2
+        exit 1
+        ;;
+    esac
+}
+
+[ $# -eq 0 ] && { help; exit 0; }
+name=$1
+shift
+case $name in
+-h | --help | help) help ;;
+apps) apps | sort -t "$(printf '\t')" -k2 -f | awk -F '\t' '{ printf "  %-28s %s\n", $2, $3 }' ;;
+start) exec fyi-session "$@" ;;
+# Internal helpers rather than tools.
+session | launch | window) echo "fyi: try 'fyi start' or 'fyi <app>'" >&2; exit 2 ;;
+*)
+    # An fyi tool, if there's an fyi-<name> command; otherwise an app.
+    case $name in *[!a-z0-9-]*) ;; *)
+        command -v "fyi-$name" >/dev/null && exec "fyi-$name" "$@" ;;
+    esac
+    open_app "$name"
+    ;;
+esac

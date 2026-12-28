@@ -1,0 +1,10 @@
+#!/bin/sh
+# Opens or closes the fyi app menu (Alt+F1, or the panel's ▲ fyi button). When the fyi shell is
+# running, its menu is used; otherwise fuzzel.
+shell=/usr/share/fyi/shell
+if [ "$(fyi-bar running)" = shell ]; then
+    exec quickshell ipc -p "$shell" call menu toggle
+fi
+# A second press closes fyi's fuzzel (and only fyi's).
+pkill -f "fuzzel --config /usr/share/fyi/config/" && exit 0
+exec fuzzel --config /usr/share/fyi/config/fuzzel/fuzzel.ini

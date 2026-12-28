@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-"""Draws the btw app icon: a green Sierpinski triangle on black.
+"""Draws the fyi app icon: a green Sierpinski triangle on black.
 
-The triangle is the ▲ in the btw logo, drawn as a fractal (btw's identity).
+The triangle is the ▲ in the fyi logo, drawn as a fractal (fyi's identity).
 Writes assets/AppIcon.svg (no dependencies) and assets/AppIcon.png at
-1024x1024 (needs Pillow: pip install pillow). scripts/package.sh turns the PNG
-into the macOS .icns.
+1024x1024 (needs Pillow: pip install pillow).
 
   scripts/make-icon.py [depth, default 3]
 """
@@ -15,7 +14,7 @@ import sys
 SIZE = 1024
 BLACK = "#07080a"   # the theme's background (desktop/theme.css)
 GREEN = "#3ddc97"   # the theme's accent
-# macOS icon grid: an 824px rounded square centered on the 1024px canvas.
+# An 824px rounded square centered on the 1024px canvas.
 TILE = 824
 RADIUS = 185
 # The triangle: 60% of the canvas wide, nudged down a little so it looks

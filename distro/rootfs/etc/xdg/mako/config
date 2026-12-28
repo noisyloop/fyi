@@ -1,4 +1,4 @@
-# btw notifications (palette from distro/themes/fractal)
+# fyi notifications (palette from distro/themes/fractal)
 font=IBM Plex Sans 10
 background-color=#0e1210f0
 text-color=#e7efe9
@@ -7,3 +7,4 @@ border-size=2
 border-radius=10
 padding=12
 default-timeout=6000
+anchor=bottom-right

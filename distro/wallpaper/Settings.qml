@@ -1,7 +1,7 @@
 // The wallpaper's settings, shared by the wallpaper (shell.qml) and the
-// Fractals app (fractals.qml) through ~/.config/btw/wallpaper.conf, one
+// Fractals app (fractals.qml) through ~/.config/fyi/wallpaper.conf, one
 // key=value per line. Both watch the file, so a change in the app shows on
-// the wallpaper straight away. btw-wallpaper reads and writes it too.
+// the wallpaper straight away. fyi-wallpaper reads and writes it too.
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -25,7 +25,7 @@ Scope {
     property real speed: defaults.speed // 0-3, how fast the camera orbits
 
     readonly property real dist: (fractals.find(f => f.id === fractal) || fractals[0]).dist
-    readonly property string path: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/btw/wallpaper.conf"
+    readonly property string path: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/fyi/wallpaper.conf"
 
     function shader(id) {
         return Qt.resolvedUrl(id + ".frag.qsb");
@@ -33,8 +33,8 @@ Scope {
 
     // The still picture of a fractal, shown when the wallpaper can't be live.
     function still(id) {
-        // BTW_STILLS points at a checkout's pictures while developing.
-        return "file://" + (Quickshell.env("BTW_STILLS") || "/usr/share/backgrounds/btw") + "/" + id + ".png";
+        // FYI_STILLS points at a checkout's pictures while developing.
+        return "file://" + (Quickshell.env("FYI_STILLS") || "/usr/share/backgrounds/fyi") + "/" + id + ".png";
     }
 
     function clamp(v, lo, hi, fallback) {
@@ -57,7 +57,7 @@ Scope {
     }
 
     function save() {
-        file.setText("# btw wallpaper (the Fractals app and btw-wallpaper write this)\n"
+        file.setText("# fyi wallpaper (the Fractals app and fyi-wallpaper write this)\n"
             + "fractal=" + fractal + "\nmode=" + mode + "\nhue=" + hue.toFixed(2)
             + "\nglow=" + glow.toFixed(2) + "\nspeed=" + speed.toFixed(2) + "\n");
     }

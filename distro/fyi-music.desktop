@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Music
+GenericName=Music Player
+Comment=Play the music in your Music folder
+Exec=/usr/local/bin/fyi-music %F
+Icon=fyi-music
+Categories=AudioVideo;Audio;Player;
+Keywords=music;player;songs;mp3;flac;audio;
+# Only inside fyi, like Fractals; fyi music <files> works anywhere.
+OnlyShowIn=sway;

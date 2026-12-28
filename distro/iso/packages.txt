@@ -1,5 +1,5 @@
-# What the PC ISO adds to btw's packages (../packages.txt, minus the Mac VM's
-# arm64 kernel, its keyring and DKMS). build-iso.sh merges the two lists.
+# What the PC ISO adds to fyi's packages (../packages.txt).
+# build-iso.sh merges the two lists.
 
 # A PC's kernel, its drivers' firmware (Wi-Fi, graphics, sound) and CPU fixes.
 linux
@@ -10,7 +10,7 @@ intel-ucode
 amd-ucode
 mesa
 
-# Booting the live USB (archiso) and installing it (btw-install).
+# Booting the live USB (archiso) and installing it (fyi-install).
 mkinitcpio-archiso
 syslinux
 grub
@@ -19,7 +19,7 @@ arch-install-scripts
 dosfstools
 e2fsprogs
 
-# Updating btw (btw-update fetches it from GitHub) and keeping track of
+# Updating fyi (fyi-update fetches it from GitHub) and keeping track of
 # config files that packages update (pacdiff).
 git
 pacman-contrib

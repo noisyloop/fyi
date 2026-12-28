@@ -1,5 +1,5 @@
 pragma Singleton
-// btw's notification service (in place of mako): it receives notifications
+// fyi's notification service (in place of mako): it receives notifications
 // from apps over D-Bus and keeps the ones on screen in `popups`, newest first.
 // Toasts.qml draws them.
 import QtQuick
@@ -38,6 +38,18 @@ Singleton {
         return out;
     }
 
+    // A notification's picture as something safe to load: a local file, one
+    // Quickshell got from the app itself, or an icon by name. Never a web
+    // address: any program could then make fyi fetch it.
+    function picture(source) {
+        source = source || "";
+        if (source.startsWith("/"))
+            return "file://" + source;
+        if (source.startsWith("file:///") || source.startsWith("image://"))
+            return source;
+        return /^[A-Za-z0-9._+-]+$/.test(source) ? Quickshell.iconPath(source, true) : "";
+    }
+
     function remove(n) {
         popups = popups.filter(p => p !== n);
     }
@@ -53,10 +65,10 @@ Singleton {
         n.dismiss();
     }
 
-    // In a window inside another desktop (btw-session sets BTW_IN_WINDOW), no
-    // server: that desktop keeps its notifications. Otherwise btw, if it
-    // started first, would take them from it until btw closed.
-    readonly property bool inWindow: (Quickshell.env("BTW_IN_WINDOW") || "") !== ""
+    // In a window inside another desktop (fyi-session sets FYI_IN_WINDOW), no
+    // server: that desktop keeps its notifications. Otherwise fyi, if it
+    // started first, would take them from it until fyi closed.
+    readonly property bool inWindow: (Quickshell.env("FYI_IN_WINDOW") || "") !== ""
 
     LazyLoader {
         active: !root.inWindow
@@ -64,7 +76,8 @@ Singleton {
         NotificationServer {
             keepOnReload: false
             actionsSupported: true
-            bodyMarkupSupported: true
+            // Apps then send plain text (Toasts.qml shows it as it is).
+            bodyMarkupSupported: false
             imageSupported: true
 
             onNotification: n => {

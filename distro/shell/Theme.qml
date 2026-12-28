@@ -1,5 +1,5 @@
 pragma Singleton
-// btw fractal theme for the shell. Same palette as desktop/theme.css and
+// fyi fractal theme for the shell. Same palette as desktop/theme.css and
 // distro/themes/fractal/waybar.css.
 import QtQuick
 import Quickshell
@@ -20,5 +20,5 @@ Singleton {
     readonly property string font: "IBM Plex Mono"
     readonly property string sans: "IBM Plex Sans"
     readonly property int fontSize: 13
-    readonly property int barHeight: 30
+    readonly property int barHeight: 38
 }

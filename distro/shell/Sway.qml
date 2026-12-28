@@ -14,8 +14,9 @@ Singleton {
 
     // [{ num, name, focused, urgent }] sorted by number.
     property var workspaces: persistent.map(n => ({ num: n, name: String(n), focused: n === 1, urgent: false }))
-    // Title of the focused window, or "" on an empty workspace.
-    property string title: ""
+    // Every open window, oldest first: [{ id, title, app, focused, minimized }].
+    // A minimized one is in Sway's scratchpad.
+    property var windows: []
 
     // Runs a Sway command, e.g. "workspace number 2" or "exec fuzzel".
     function dispatch(command) {
@@ -25,6 +26,15 @@ Singleton {
 
     function focusWorkspace(num) {
         dispatch("workspace number " + num);
+    }
+
+    // A click in the panel: show the window, or minimize it if it's in front.
+    function activateWindow(w) {
+        dispatch("[con_id=" + w.id + "] " + (w.focused ? "move scratchpad" : "focus"));
+    }
+
+    function closeWindow(w) {
+        dispatch("[con_id=" + w.id + "] kill");
     }
 
     // A short-lived process for each command, removed once it exits.
@@ -54,16 +64,19 @@ Singleton {
         workspaces = Object.values(byNum).sort((a, b) => a.num - b.num);
     }
 
-    function focusedName(node) {
-        if (node.focused)
-            // Only windows have titles; a focused workspace or output is empty.
-            return node.type === "con" || node.type === "floating_con" ? (node.name || "") : "";
-        for (const child of (node.nodes || []).concat(node.floating_nodes || [])) {
-            const name = focusedName(child);
-            if (name !== null)
-                return name;
-        }
-        return null;
+    function collect(node, hidden, out) {
+        hidden = hidden || node.name === "__i3_scratch";
+        if (node.pid) // only windows have one
+            out.push({
+                id: node.id,
+                title: node.name || node.app_id || "",
+                app: node.app_id || (node.window_properties && node.window_properties.class) || "",
+                focused: node.focused,
+                minimized: hidden
+            });
+        for (const child of (node.nodes || []).concat(node.floating_nodes || []))
+            collect(child, hidden, out);
+        return out;
     }
 
     function parseTree(text) {
@@ -73,7 +86,7 @@ Singleton {
         } catch (e) {
             return;
         }
-        title = focusedName(tree) || "";
+        windows = collect(tree, false, []).sort((a, b) => a.id - b.id);
     }
 
     function refresh() {

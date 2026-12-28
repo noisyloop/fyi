@@ -1,6 +1,5 @@
-// The btw top bar: menu button and workspaces on the left, the focused
-// window's title in the middle, status and clock on the right. It matches the
-// waybar layout so the two can be compared side by side.
+// The fyi panel, along the bottom: menu button and open windows on the left;
+// workspaces, status and clock on the right. waybar's layout is the same.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -12,7 +11,7 @@ PanelWindow {
     screen: modelData
 
     anchors {
-        top: true
+        bottom: true
         left: true
         right: true
     }
@@ -20,17 +19,21 @@ PanelWindow {
     color: Theme.barBackground
 
     component Label: Text {
+        // Plain text always: names and titles come from other programs (a web
+        // page sets its window's title), and markup could load pictures from
+        // the internet.
+        textFormat: Text.PlainText
         color: Theme.foreground
         font.family: Theme.font
         font.pixelSize: Theme.fontSize
         verticalAlignment: Text.AlignVCenter
     }
 
-    // Bottom border, like waybar's border-bottom.
+    // Top border, like waybar's border-top.
     Rectangle {
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.bottom: parent.bottom
+        anchors.top: parent.top
         height: 1
         color: Theme.line
     }
@@ -43,7 +46,7 @@ PanelWindow {
         spacing: 0
 
         Label {
-            text: "▲ btw"
+            text: "▲ fyi"
             color: Theme.accent
             font.bold: true
             Layout.fillHeight: true
@@ -55,6 +58,74 @@ PanelWindow {
                 onClicked: AppMenu.toggle()
             }
         }
+
+        // Open windows. Click to show or minimize, middle click or × to close.
+        Repeater {
+            model: Sway.windows
+            delegate: Rectangle {
+                id: task
+                required property var modelData
+                readonly property real room: bar.width - statusArea.width - 80
+                Layout.fillHeight: true
+                Layout.preferredWidth: Math.max(48, Math.min(200, room / Math.max(1, Sway.windows.length)))
+                color: modelData.focused ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.12)
+                     : taskHover.hovered ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.08) : "transparent"
+
+                HoverHandler {
+                    id: taskHover
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: mouse => mouse.button === Qt.MiddleButton
+                        ? Sway.closeWindow(task.modelData) : Sway.activateWindow(task.modelData)
+                }
+                Label {
+                    anchors.left: parent.left
+                    anchors.right: close.left
+                    anchors.leftMargin: 10
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: task.modelData.title
+                    color: task.modelData.focused ? Theme.foreground : Theme.muted
+                    opacity: task.modelData.minimized ? 0.6 : 1
+                    elide: Text.ElideRight
+                }
+                Label {
+                    id: close
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
+                    width: 26
+                    horizontalAlignment: Text.AlignHCenter
+                    visible: taskHover.hovered
+                    text: "×"
+                    color: closeHover.containsMouse ? Theme.foreground : Theme.muted
+                    MouseArea {
+                        id: closeHover
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: Sway.closeWindow(task.modelData)
+                    }
+                }
+                Rectangle {
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    height: 2
+                    color: task.modelData.focused ? Theme.accent : "transparent"
+                }
+            }
+        }
+    }
+
+    RowLayout {
+        id: statusArea
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        spacing: 0
 
         Repeater {
             model: Sway.workspaces
@@ -93,23 +164,6 @@ PanelWindow {
                 }
             }
         }
-    }
-
-    Label {
-        anchors.centerIn: parent
-        // Stay clear of both sides, however long the title is.
-        width: Math.min(implicitWidth, parent.width - 2 * Math.max(left.width, right.width) - 24)
-        text: Sway.title
-        color: Theme.muted
-        elide: Text.ElideRight
-    }
-
-    RowLayout {
-        id: right
-        anchors.right: parent.right
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        spacing: 0
 
         Label {
             text: "cpu " + Stats.cpu + "%"
@@ -122,7 +176,7 @@ PanelWindow {
             rightPadding: 8
         }
         Label {
-            text: Stats.online ? "wired" : "offline"
+            text: Stats.online ? "online" : "offline"
             leftPadding: 8
             rightPadding: 8
         }

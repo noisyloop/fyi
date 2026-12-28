@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the live wallpaper's shaders: one .qsb per fractal, from the same
 # raymarcher as desktop/wallpaper.js. The .qsb files are committed, so
-# installing btw doesn't need Qt's shader tools; rerun this after changing
+# installing fyi doesn't need Qt's shader tools; rerun this after changing
 # fractal.frag.in. Needs qsb (Arch: qt6-shadertools).
 set -euo pipefail
 cd "$(dirname "$0")"

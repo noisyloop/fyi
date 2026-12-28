@@ -1,6 +1,6 @@
 pragma Singleton
-// The apps and power actions in the app menu. Apps come from btw-apps (which
-// reads the .desktop files) and start through btw-launch, run by Sway so they
+// The apps and power actions in the app menu. Apps come from fyi-apps (which
+// reads the .desktop files) and start through fyi-launch, run by Sway so they
 // keep running if the shell restarts.
 import QtQuick
 import Quickshell
@@ -21,9 +21,9 @@ Singleton {
     ]
 
     readonly property var power: [
-        { id: "logout", name: "Log out", desc: "Leave the desktop for the console", tab: "Power", power: true, command: "exit" },
-        { id: "restart", name: "Restart", desc: "Reboot btw", tab: "Power", power: true, command: "exec systemctl reboot" },
-        { id: "shutdown", name: "Shut down", desc: "Power off btw", tab: "Power", power: true, command: "exec systemctl poweroff" }
+        { id: "logout", name: "Log out", desc: "Leave the desktop", tab: "Power", power: true, command: "exit" },
+        { id: "restart", name: "Restart", desc: "Reboot fyi", tab: "Power", power: true, command: "exec systemctl reboot" },
+        { id: "shutdown", name: "Shut down", desc: "Power off fyi", tab: "Power", power: true, command: "exec systemctl poweroff" }
     ]
 
     // [{ id, name, desc, icon, tab, keywords }] sorted by name.
@@ -69,7 +69,7 @@ Singleton {
         if (item.power)
             Sway.dispatch(item.command);
         else if (/^[A-Za-z0-9._-]+$/.test(item.id))
-            Sway.dispatch("exec btw-launch " + item.id);
+            Sway.dispatch("exec fyi-launch " + item.id);
     }
 
     // Reread the list each time the menu opens, so new installs show up.
@@ -80,7 +80,7 @@ Singleton {
 
     Process {
         id: list
-        command: ["btw-apps"]
+        command: ["fyi-apps"]
         running: true
         stdout: StdioCollector {
             onStreamFinished: root.parse(text)

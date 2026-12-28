@@ -1,7 +1,7 @@
-/* btw "fractal" theme tokens for the desktop preview.
-   The same palette drives the real desktop's configs in
-   distro/themes/fractal/ (Hyprland, waybar, walker, Alacritty), so keep the
-   two in sync when a color changes. */
+/* fyi "fractal" theme tokens for the desktop preview.
+   The same palette drives the real desktop's shell and
+   configs (distro/shell/Theme.qml, distro/themes/fractal/), so keep them in
+   sync when a color changes. */
 :root {
   color-scheme: dark; /* a single, dark look by design */
   --bg: #07080a;
@@ -26,8 +26,7 @@
   --font-sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", "JetBrains Mono", ui-monospace, Menlo, monospace;
 
-  --gap: 10px; /* Hyprland gaps_out */
-  --radius: 10px; /* Hyprland rounding */
-  --border: 2px; /* Hyprland border_size */
-  --bar-height: 34px;
+  --radius: 10px;
+  --border: 2px;
+  --bar-height: 38px;
 }
